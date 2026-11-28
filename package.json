@@ -2,7 +2,7 @@
   "name": "pinnacle-mart",
   "version": "1.0.0",
   "private": true,
-  "description": "Pinnacle Mart — software & IT consultancy platform (Next.js + NestJS + PostgreSQL)",
+  "description": "Pinnacle Mart \u00e2\u20ac\u201d software & IT consultancy platform (Next.js + NestJS + PostgreSQL)",
   "engines": {
     "node": ">=20.11"
   },
@@ -18,11 +18,5 @@
     "db:studio": "pnpm --filter @pinnacle/api prisma:studio",
     "smoke": "node scripts/smoke-test.mjs",
     "setup": "pnpm install --frozen-lockfile && pnpm db:generate && pnpm db:deploy && pnpm db:seed"
-  },
-  "devDependencies": {
-    "@prisma/prisma7": "^7.10.1"
-  },
-  "dependencies": {
-    "@prisma/adapter-pg": "^7.10.1"
   }
 }

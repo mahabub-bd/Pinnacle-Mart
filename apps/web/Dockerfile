@@ -1,8 +1,4 @@
-# Build from the repository root:
-#   docker build -f apps/web/Dockerfile -t pinnacle-web .
-#
-# Installs only @pinnacle/web and its workspace dependencies — the api's
-# (NestJS, Prisma, AWS SDK) packages are never downloaded here.
+
 
 FROM node:24-alpine AS deps
 WORKDIR /repo
@@ -11,10 +7,9 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/package.json
 COPY packages/types/package.json packages/types/package.json
 
-# `...` = the filter also installs workspace deps of the web (@pinnacle/types).
-# Cache mount keeps the pnpm store between builds, so repeat builds only
-# download what changed.
-RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm \
+    --mount=type=cache,id=pnpm-cache,target=/root/.cache/pnpm \
     pnpm install --frozen-lockfile --filter @pinnacle/web...
 
 FROM node:24-alpine AS builder
@@ -24,10 +19,11 @@ RUN corepack enable && corepack prepare pnpm@12.23.0 --activate
 COPY --from=deps /repo/node_modules ./node_modules
 COPY --from=deps /repo/apps/web/node_modules ./apps/web/node_modules
 COPY . .
-# Cache mount lets incremental Next.js builds reuse .next/cache (webpack/turbopack
-# artifacts), speeding up rebuilds substantially.
-RUN --mount=type=cache,id=next-cache,target=/repo/apps/web/.next/cache \
-    pnpm --filter @pinnacle/web build
+
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm \
+    --mount=type=cache,id=pnpm-cache,target=/root/.cache/pnpm \
+    --mount=type=cache,id=next-cache,target=/repo/apps/web/.next/cache \
+    cd apps/web && ./node_modules/.bin/next build
 
 FROM node:24-alpine AS runner
 WORKDIR /app

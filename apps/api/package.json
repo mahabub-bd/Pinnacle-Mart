@@ -2,7 +2,7 @@
   "name": "@pinnacle/api",
   "version": "1.0.0",
   "private": true,
-  "description": "Pinnacle Mart REST API — NestJS + Prisma + PostgreSQL",
+  "description": "Pinnacle Mart REST API \u00e2\u20ac\u201d NestJS + Prisma + PostgreSQL",
   "scripts": {
     "build": "nest build",
     "dev": "nest start --watch",
@@ -44,6 +44,7 @@
     "@nestjs/cli": "^11.0.0",
     "@nestjs/schematics": "^11.0.0",
     "@prisma/cli-engine": "0.10.4",
+    "@prisma/prisma7": "^7.10.1",
     "@types/express": "^5.0.0",
     "@types/node": "^22.10.0",
     "@types/passport-jwt": "^4.0.1",
