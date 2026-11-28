@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Service, SiteSettings } from '@pinnacle/types';
-import { Mail, MapPin, Phone, X } from './icons';
+import { Facebook, LinkedIn, Mail, MapPin, Phone, X, YouTube } from './icons';
 import { Logo } from './logo';
 
 export function SiteFooter({
@@ -11,6 +11,12 @@ export function SiteFooter({
   services: Service[];
 }) {
   const year = new Date().getFullYear();
+  const socials = [
+    { name: 'X', href: settings.twitter, Icon: X },
+    { name: 'Facebook', href: settings.facebook, Icon: Facebook },
+    { name: 'LinkedIn', href: settings.linkedin, Icon: LinkedIn },
+    { name: 'YouTube', href: settings.youtube, Icon: YouTube },
+  ].filter((social) => Boolean(social.href?.trim()));
 
   // Ten services read as one endless column; split them into two editorial groups
   // so the footer stays balanced against the other columns.
@@ -102,11 +108,22 @@ export function SiteFooter({
                 </span>
               </li>
             </ul>
-            <div className="footer__social">
-              <a href={settings.twitter} aria-label="Pinnacle Mart on X" target="_blank" rel="noreferrer">
-                <X size={17} />
-              </a>
-            </div>
+            {socials.length > 0 ? (
+              <div className="footer__social">
+                {socials.map(({ name, href, Icon }) => (
+                  <a
+                    key={name}
+                    href={href}
+                    aria-label={`${settings.siteName} on ${name}`}
+                    title={name}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <Icon size={17} />
+                  </a>
+                ))}
+              </div>
+            ) : null}
           </div>
         </div>
 

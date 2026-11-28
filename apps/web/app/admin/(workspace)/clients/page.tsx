@@ -96,11 +96,11 @@ export default function AdminClientsPage() {
         },
         {
           name: 'logoUrl',
-          label: 'Logo URL',
-          type: 'text',
+          label: 'Logo',
+          type: 'image',
           full: true,
           placeholder: 'https://…/logo.svg',
-          help: 'Public SVG, PNG or WebP. Leave blank to use the name as a wordmark.',
+          help: 'Upload a file or paste a public SVG/PNG/WebP URL. Leave blank to use the name as a wordmark.',
         },
         { name: 'order', label: 'Sort order', type: 'number', min: 0 },
         {

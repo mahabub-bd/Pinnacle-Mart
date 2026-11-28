@@ -21,7 +21,15 @@ async function forward(request: Request, context: Context, method: 'GET' | 'POST
   const { path } = await context.params;
   const url = new URL(request.url);
   const target = `/api/admin/${path.join('/')}${url.search}`;
-  const body = method === 'POST' || method === 'PATCH' ? await request.json().catch(() => undefined) : undefined;
+  // Multipart uploads (image uploads) are forwarded as FormData; everything
+  // else is JSON.
+  const contentType = request.headers.get('content-type') ?? '';
+  const body =
+    method === 'POST' || method === 'PATCH'
+      ? contentType.includes('multipart/form-data')
+        ? await request.formData()
+        : await request.json().catch(() => undefined)
+      : undefined;
 
   try {
     const data = await apiRequest(target, { method, body, token });

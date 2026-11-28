@@ -6,12 +6,19 @@ type Init = {
 };
 
 export async function adminFetch<T>(path: string, init: Init = {}): Promise<T> {
+  const formData = init.body instanceof FormData;
   let response: Response;
   try {
     response = await fetch(`/api/admin/${path}`, {
       method: init.method ?? 'GET',
-      headers: init.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
-      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+      headers:
+        init.body !== undefined && !formData ? { 'Content-Type': 'application/json' } : undefined,
+      body:
+        init.body === undefined
+          ? undefined
+          : init.body instanceof FormData
+            ? init.body
+            : JSON.stringify(init.body),
       cache: 'no-store',
     });
   } catch {

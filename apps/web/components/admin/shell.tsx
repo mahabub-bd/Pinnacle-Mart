@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { SessionUser } from '@pinnacle/types';
 import { initials } from '@/lib/format';
 import {
   Building,
+  ChevronDown,
   Close,
   Dashboard,
   External,
@@ -56,20 +57,35 @@ export function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setOpen(false);
+    setUserMenuOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open && !userMenuOpen) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') {
+        setOpen(false);
+        setUserMenuOpen(false);
+      }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open]);
+  }, [open, userMenuOpen]);
+
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!userMenuRef.current?.contains(event.target as Node)) setUserMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [userMenuOpen]);
 
   async function signOut() {
     setSigningOut(true);
@@ -138,19 +154,38 @@ export function AdminShell({
         </nav>
 
         <div className="admin-side__foot">
-          <div className="admin-user">
-            <span className="admin-user__avatar" aria-hidden="true">
-              {initials(user.name)}
-            </span>
-            <div className="admin-user__meta">
-              <p className="admin-user__name">{user.name}</p>
-              <p className="admin-user__role">{user.role === 'ADMIN' ? 'Administrator' : 'Editor'}</p>
-            </div>
+          <div className="admin-user-menu" ref={userMenuRef}>
+            <button
+              type="button"
+              className="admin-user admin-user--trigger"
+              aria-haspopup="menu"
+              aria-expanded={userMenuOpen}
+              onClick={() => setUserMenuOpen((value) => !value)}
+            >
+              <span className="admin-user__avatar" aria-hidden="true">
+                {initials(user.name)}
+              </span>
+              <span className="admin-user__meta">
+                <span className="admin-user__name">{user.name}</span>
+                <span className="admin-user__role">{user.role === 'ADMIN' ? 'Administrator' : 'Editor'}</span>
+              </span>
+              <ChevronDown size={14} className="admin-user__chevron" />
+            </button>
+            {userMenuOpen ? (
+              <div className="admin-user__dropdown" id="admin-user-menu" role="menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="admin-side__signout"
+                  onClick={signOut}
+                  disabled={signingOut}
+                >
+                  <LogOut />
+                  {signingOut ? 'Signing out…' : 'Sign out'}
+                </button>
+              </div>
+            ) : null}
           </div>
-          <button type="button" className="admin-side__signout" onClick={signOut} disabled={signingOut}>
-            <LogOut />
-            {signingOut ? 'Signing out…' : 'Sign out'}
-          </button>
         </div>
       </aside>
 

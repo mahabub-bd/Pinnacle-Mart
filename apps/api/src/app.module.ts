@@ -11,6 +11,7 @@ import { PostsModule } from './modules/posts/posts.module';
 import { TeamModule } from './modules/team/team.module';
 import { TestimonialsModule } from './modules/testimonials/testimonials.module';import { InquiriesModule } from './modules/inquiries/inquiries.module';
 import { SettingsModule } from './modules/settings/settings.module';
+import { UploadsModule } from './modules/uploads/uploads.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';import { ClientsModule } from './modules/clients/clients.module';
 import { HealthController } from './health.controller';
 
@@ -30,6 +31,7 @@ import { HealthController } from './health.controller';
     ClientsModule,
     InquiriesModule,
     SettingsModule,
+    UploadsModule,
     DashboardModule,
   ],
   controllers: [HealthController],

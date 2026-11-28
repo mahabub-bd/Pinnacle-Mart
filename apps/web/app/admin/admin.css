@@ -132,11 +132,31 @@
   border-top: 1px solid var(--deep-line);
 }
 
+.admin-user-menu {
+  position: relative;
+}
+
 .admin-user {
   display: flex;
   align-items: center;
   gap: 0.6rem;
   padding: 0.25rem 0.25rem 0.75rem;
+}
+
+.admin-user--trigger {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: background-color 140ms var(--ease);
+}
+
+.admin-user--trigger:hover,
+.admin-user--trigger[aria-expanded='true'] {
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .admin-user__avatar {
@@ -156,9 +176,11 @@
 
 .admin-user__meta {
   min-width: 0;
+  flex: 1;
 }
 
 .admin-user__name {
+  display: block;
   font-size: 0.8125rem;
   color: var(--deep-fg);
   white-space: nowrap;
@@ -167,6 +189,7 @@
 }
 
 .admin-user__role {
+  display: block;
   font-family: var(--font-mono-stack);
   font-size: 0.5625rem;
   letter-spacing: 0.1em;
@@ -175,16 +198,48 @@
   opacity: 0.85;
 }
 
+.admin-user__chevron {
+  flex: none;
+  color: var(--deep-fg-2);
+  transition: rotate 140ms var(--ease);
+}
+
+.admin-user--trigger[aria-expanded='true'] .admin-user__chevron {
+  rotate: 180deg;
+}
+
+.admin-user__dropdown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 0.25rem);
+  z-index: 2;
+  padding: 0.3rem;
+  border: 1px solid var(--deep-line);
+  border-radius: 4px;
+  background: var(--deep);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
 .admin-side__signout {
   display: flex;
   align-items: center;
   gap: 0.55rem;
   width: 100%;
   padding: 0.5rem;
+  border: 0;
+  background: none;
+  text-align: left;
   border-radius: 3px;
   color: var(--deep-fg-2);
   font-size: 0.8125rem;
+  cursor: pointer;
   transition: background-color 140ms var(--ease), color 140ms var(--ease);
+}
+
+.admin-side__signout:disabled {
+  cursor: wait;
+  opacity: 0.65;
 }
 
 .admin-side__signout:hover {
@@ -1309,6 +1364,40 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--fg-3);
+}
+
+#settings-social .field__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+#settings-social .field__label svg {
+  color: var(--accent);
+}
+
+.settings-social-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding-top: 0.15rem;
+}
+
+.settings-social-preview a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--fg-2);
+  transition: color 150ms var(--ease), border-color 150ms var(--ease);
+}
+
+.settings-social-preview a:hover {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 .settings-form__foot {

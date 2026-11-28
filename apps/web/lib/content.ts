@@ -10,6 +10,9 @@ export const fallbackSettings: SiteSettings = {
   address: 'Level 4, House 27, Road 11, Banani, Dhaka 1213',
   location: 'Dhaka',
   twitter: 'https://x.com/pinnaclemart',
+  facebook: 'https://www.facebook.com/pinnaclemart',
+  linkedin: 'https://www.linkedin.com/company/pinnaclemart',
+  youtube: 'https://www.youtube.com/@pinnaclemart',
   aboutShort:
     'Pinnacle Mart is a software and IT consultancy in Dhaka. We design, build and run the operational systems businesses depend on.',
   foundedYear: 2016,

@@ -143,6 +143,9 @@ export interface SiteSettings {
   address: string;
   location: string;
   twitter: string;
+  facebook: string;
+  linkedin: string;
+  youtube: string;
   aboutShort: string;
   foundedYear: number;
   updatedAt: string;

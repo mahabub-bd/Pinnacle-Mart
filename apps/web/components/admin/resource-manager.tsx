@@ -9,7 +9,7 @@ import { Toast, useToast } from './toast';
 export type FieldDef = {
   name: string;
   label: string;
-  type: 'text' | 'textarea' | 'number' | 'select' | 'switch' | 'tags' | 'date';
+  type: 'text' | 'textarea' | 'number' | 'select' | 'switch' | 'tags' | 'date' | 'image';
   required?: boolean;
   help?: string;
   placeholder?: string;
@@ -85,7 +85,26 @@ export function ResourceManager({
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState<Row | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [uploadingField, setUploadingField] = useState<string | null>(null);
   const { toast, show, clear } = useToast();
+
+  const uploadImage = useCallback(async (fieldName: string, file: File) => {
+    setUploadingField(fieldName);
+    try {
+      const data = new FormData();
+      data.append('file', file);
+      const result = await adminFetch<{ url: string; key: string }>('uploads', {
+        method: 'POST',
+        body: data,
+      });
+      setForm((current) => ({ ...current, [fieldName]: result.url }));
+      show(`Image uploaded.`);
+    } catch (caught) {
+      show(caught instanceof Error ? caught.message : 'The image could not be uploaded.');
+    } finally {
+      setUploadingField(null);
+    }
+  }, [show]);
 
   const load = useCallback(async () => {
     setError('');
@@ -421,7 +440,45 @@ export function ResourceManager({
                           {field.required ? <span aria-hidden="true"> *</span> : null}
                         </label>
 
-                        {field.type === 'textarea' ? (
+                        {field.type === 'image' ? (
+                          <div className="image-field">
+                            {form[field.name] ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                className="image-field__preview"
+                                src={String(form[field.name])}
+                                alt=""
+                              />
+                            ) : null}
+                            <div className="image-field__row">
+                              <input
+                                id={id}
+                                className="input"
+                                type="text"
+                                value={form[field.name] ?? ''}
+                                placeholder="https://… or upload a file"
+                                onChange={(event) =>
+                                  setForm((current) => ({ ...current, [field.name]: event.target.value }))
+                                }
+                                aria-invalid={invalid}
+                                aria-describedby={field.help ? `${id}-help` : undefined}
+                              />
+                              <label className="btn btn--secondary image-field__upload" aria-disabled={uploadingField === field.name}>
+                                {uploadingField === field.name ? 'Uploading…' : 'Upload'}
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  hidden
+                                  onChange={(event) => {
+                                    const file = event.target.files?.[0];
+                                    if (file) void uploadImage(field.name, file);
+                                    event.target.value = '';
+                                  }}
+                                />
+                              </label>
+                            </div>
+                          </div>
+                        ) : field.type === 'textarea' ? (
                           <textarea
                             id={id}
                             className="textarea"

@@ -39,10 +39,16 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       method,
       headers: {
         Accept: 'application/json',
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        // FormData sets its own multipart Content-Type boundary header.
+        ...(body !== undefined && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body:
+        body instanceof FormData
+          ? body
+          : body !== undefined
+            ? JSON.stringify(body)
+            : undefined,
       ...(revalidate !== undefined ? { next: { revalidate } } : { cache: 'no-store' }),
     });
   } catch {

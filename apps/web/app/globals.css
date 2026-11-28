@@ -1945,6 +1945,40 @@ p {
   line-height: 1.45;
 }
 
+.image-field__preview {
+  display: block;
+  width: 100%;
+  max-width: 220px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--line, #ddd);
+  margin-bottom: 0.5rem;
+}
+
+.image-field__row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.image-field__row .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.image-field__upload {
+  white-space: nowrap;
+  cursor: pointer;
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+}
+
+.image-field__upload[aria-disabled='true'] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
 .field__error {
   display: flex;
   align-items: flex-start;

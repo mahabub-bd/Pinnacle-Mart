@@ -147,7 +147,7 @@ export default async function HomePage() {
 
     },
 
-    sameAs: [settings.twitter].filter(Boolean),
+    sameAs: [settings.twitter, settings.facebook, settings.linkedin, settings.youtube].filter(Boolean),
 
   };
 

@@ -888,6 +888,9 @@ Question nine changes the architecture more often than the other eight combined.
       address: 'Level 4, House 27, Road 11, Banani, Dhaka 1213',
       location: 'Banani, Dhaka',
       twitter: 'https://x.com/pinnaclemart',
+      facebook: 'https://www.facebook.com/pinnaclemart',
+      linkedin: 'https://www.linkedin.com/company/pinnaclemart',
+      youtube: 'https://www.youtube.com/@pinnaclemart',
       aboutShort:
         'Pinnacle Mart is a software engineering and IT consultancy in Dhaka. We design, build and run the operational systems businesses depend on — internal software, customer platforms, integrations and the infrastructure underneath them.',
       foundedYear: 2016,

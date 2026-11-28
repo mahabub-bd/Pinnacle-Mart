@@ -146,6 +146,24 @@ export class UpdateSettingsDto {
   @MaxLength(240)
   twitter?: string;
 
+  @ApiPropertyOptional({ example: 'https://www.facebook.com/pinnaclemart', maxLength: 240 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(240)
+  facebook?: string;
+
+  @ApiPropertyOptional({ example: 'https://www.linkedin.com/company/pinnaclemart', maxLength: 240 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(240)
+  linkedin?: string;
+
+  @ApiPropertyOptional({ example: 'https://www.youtube.com/@pinnaclemart', maxLength: 240 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(240)
+  youtube?: string;
+
   @ApiPropertyOptional({ example: 'We build web platforms for growing businesses.', maxLength: 2000 })
   @IsOptional()
   @IsString()

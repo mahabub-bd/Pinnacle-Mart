@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { adminFetch } from '@/lib/admin-client';
 import { formatDate } from '@/lib/format';
 import type { SiteSettings } from '@pinnacle/types';
-import { Alert, Check, Loader } from '../icons';
+import { Alert, Check, Facebook, LinkedIn, Loader, X, YouTube } from '../icons';
 import { Toast, useToast } from './toast';
 
 type FormState = {
@@ -16,8 +16,18 @@ type FormState = {
   address: string;
   location: string;
   twitter: string;
+  facebook: string;
+  linkedin: string;
+  youtube: string;
   aboutShort: string;
 };
+
+const socialFields = [
+  { key: 'twitter', label: 'X (Twitter)', placeholder: 'https://x.com/…', Icon: X },
+  { key: 'facebook', label: 'Facebook', placeholder: 'https://www.facebook.com/…', Icon: Facebook },
+  { key: 'linkedin', label: 'LinkedIn', placeholder: 'https://www.linkedin.com/company/…', Icon: LinkedIn },
+  { key: 'youtube', label: 'YouTube', placeholder: 'https://www.youtube.com/@…', Icon: YouTube },
+] as const;
 
 const empty: FormState = {
   siteName: '',
@@ -28,6 +38,9 @@ const empty: FormState = {
   address: '',
   location: '',
   twitter: '',
+  facebook: '',
+  linkedin: '',
+  youtube: '',
   aboutShort: '',
 };
 
@@ -53,6 +66,9 @@ export function SettingsForm({ role }: { role: string }) {
         address: data.address,
         location: data.location,
         twitter: data.twitter,
+        facebook: data.facebook,
+        linkedin: data.linkedin,
+        youtube: data.youtube,
         aboutShort: data.aboutShort,
       });
     } catch (caught) {
@@ -278,19 +294,39 @@ export function SettingsForm({ role }: { role: string }) {
                 <span>Footer links</span>
               </div>
               <div className="field-grid">
-                <div className="field">
-                  <label className="field__label" htmlFor="settings-twitter">
-                    X (Twitter)
-                  </label>
-                  <input
-                    id="settings-twitter"
-                    className="input"
-                    type="url"
-                    value={form.twitter}
-                    onChange={(event) => set('twitter', event.target.value)}
-                    disabled={isEditor}
-                  />
-                </div>
+                {socialFields.map(({ key, label, placeholder, Icon }) => (
+                  <div className="field" key={key}>
+                    <label className="field__label" htmlFor={`settings-${key}`}>
+                      <Icon size={14} />
+                      {label}
+                    </label>
+                    <input
+                      id={`settings-${key}`}
+                      className="input"
+                      type="url"
+                      placeholder={placeholder}
+                      value={form[key]}
+                      onChange={(event) => set(key, event.target.value)}
+                      disabled={isEditor}
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="settings-social-preview" aria-label="Footer social icons preview">
+                {socialFields.map(({ key, label, Icon }) =>
+                  form[key].trim() ? (
+                    <a
+                      key={key}
+                      href={form[key]}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={`${label} · footer preview`}
+                      aria-label={`${label} footer link preview`}
+                    >
+                      <Icon size={17} />
+                    </a>
+                  ) : null,
+                )}
               </div>
             </section>
 
