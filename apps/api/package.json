@@ -9,11 +9,13 @@
     "start": "nest start",
     "start:prod": "node dist/main.js",
     "lint": "tsc --noEmit -p tsconfig.json",
-    "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev",
-    "prisma:deploy": "prisma migrate deploy",
-    "prisma:seed": "prisma db seed",
-    "prisma:studio": "prisma studio"
+    "prisma:generate": "prisma7 generate",
+    "prisma:migrate": "prisma7 migrate dev",
+    "prisma:deploy": "prisma7 migrate deploy",
+    "prisma:seed": "prisma7 db seed",
+    "prisma:studio": "prisma7 studio",
+    "prisma8:emit": "prisma contract emit",
+    "prisma8:sign": "prisma db sign"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1178.0",
@@ -25,22 +27,27 @@
     "@nestjs/passport": "^11.0.0",
     "@nestjs/platform-express": "^11.0.0",
     "@nestjs/swagger": "^11.0.0",
-    "@prisma/client": "6.19.3",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "7.10.1",
+    "@prisma/orm-postgres": "8.0.0-rc.25",
     "bcryptjs": "^3.0.2",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
+    "dotenv": "^18.0.10",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.0",
     "@nestjs/schematics": "^11.0.0",
+    "@prisma/cli-engine": "0.10.4",
     "@types/express": "^5.0.0",
     "@types/node": "^22.10.0",
     "@types/passport-jwt": "^4.0.1",
-    "prisma": "6.19.3",
+    "prisma": "8.0.0-rc.36",
     "ts-node": "^10.9.2",
     "typescript": "^5.7.0"
   }

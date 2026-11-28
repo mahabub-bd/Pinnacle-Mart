@@ -1,22 +1,18 @@
-import path from 'node:path';
-import { defineConfig } from 'prisma/config';
+import 'dotenv/config';
+import { definePrismaConfig } from '@prisma/cli-engine';
+import { defineConfig as ormConfig, prisma7Schema } from '@prisma/orm-postgres/config';
 import { applyDatabaseUrl } from './src/env/database-url';
 
-// The CLI no longer auto-loads .env when a prisma.config.ts exists (Node >= 20.12).
-try {
-  process.loadEnvFile();
-} catch {
-  /* no .env file present */
-}
+// The project stores connection details as DATABASE_* parts; compose DATABASE_URL
+// from them (a full DATABASE_URL always wins). Same approach as prisma7.config.ts.
 applyDatabaseUrl();
 
-/**
- * Prisma configuration (replaces the deprecated `package.json#prisma` block).
- * Paths are resolved relative to this file.
- */
-export default defineConfig({
-  schema: path.join(__dirname, 'prisma', 'schema.prisma'),
-  migrations: {
-    seed: 'ts-node -P tsconfig.json prisma/seed.ts',
-  },
+export default definePrismaConfig({
+  orm: ormConfig({
+    contract: prisma7Schema("prisma/schema.prisma"),
+    output: "prisma8",
+    db: {
+      connection: process.env['DATABASE_URL']!,
+    },
+  }),
 });

@@ -86,6 +86,18 @@ const steps = [
 
 
 
+function QuoteCard({ item }: { item: Testimonial }) {
+  return (
+    <div className="quote-side__item">
+      <Quote size={18} style={{ color: 'var(--accent)', marginBottom: '0.5rem' }} />
+      <p>{item.quote}</p>
+      <footer>
+        {item.author} · {item.company}
+      </footer>
+    </div>
+  );
+}
+
 export default async function HomePage() {
 
   const [services, projects, posts, testimonials, clients, settings] = await Promise.all([
@@ -114,6 +126,8 @@ export default async function HomePage() {
   const lead = testimonials[0];
 
   const sideQuotes = testimonials.slice(1, 3);
+
+  const moreQuotes = testimonials.slice(3);
 
 
 
@@ -516,19 +530,7 @@ export default async function HomePage() {
 
                   {sideQuotes.map((item) => (
 
-                    <div className="quote-side__item" key={item.id}>
-
-                      <Quote size={18} style={{ color: 'var(--accent)', marginBottom: '0.5rem' }} />
-
-                      <p>{item.quote}</p>
-
-                      <footer>
-
-                        {item.author} · {item.company}
-
-                      </footer>
-
-                    </div>
+                    <QuoteCard item={item} key={item.id} />
 
                   ))}
 
@@ -537,6 +539,20 @@ export default async function HomePage() {
               ) : null}
 
             </div>
+
+            {moreQuotes.length > 0 ? (
+
+              <div className="quote-grid">
+
+                {moreQuotes.map((item) => (
+
+                  <QuoteCard item={item} key={item.id} />
+
+                ))}
+
+              </div>
+
+            ) : null}
 
           </div>
 

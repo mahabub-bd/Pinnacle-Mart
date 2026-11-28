@@ -18,5 +18,11 @@
     "db:studio": "pnpm --filter @pinnacle/api prisma:studio",
     "smoke": "node scripts/smoke-test.mjs",
     "setup": "pnpm install --frozen-lockfile && pnpm db:generate && pnpm db:deploy && pnpm db:seed"
+  },
+  "devDependencies": {
+    "@prisma/prisma7": "^7.10.1"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1"
   }
 }

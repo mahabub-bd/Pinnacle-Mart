@@ -1,4 +1,4 @@
-import { Database, Globe, Server, ArrowRight } from './icons';
+import { Cloud, Database, Globe, Server, Shield, Settings, ArrowRight } from './icons';
 
 type Node = { name: string; detail: string };
 type Tier = {
@@ -16,8 +16,8 @@ const tiers: Tier[] = [
     protocol: 'HTTPS',
     icon: Globe,
     nodes: [
-      { name: 'Web app', detail: 'React · Next.js' },
-      { name: 'Android', detail: 'Mobile client' },
+      { name: 'Web app', detail: 'React · Next.js · TypeScript' },
+      { name: 'Android', detail: 'Mobile client · Kotlin' },
     ],
   },
   {
@@ -25,7 +25,10 @@ const tiers: Tier[] = [
     name: 'Service layer',
     protocol: 'REST',
     icon: Server,
-    nodes: [{ name: 'Node.js · NestJS', detail: 'Typed API · guards · jobs' }],
+    nodes: [
+      { name: 'Node.js · NestJS', detail: 'Typed API · guards · jobs' },
+      { name: 'Auth · Validation', detail: 'JWT · class-validator' },
+    ],
   },
   {
     code: '03',
@@ -34,7 +37,40 @@ const tiers: Tier[] = [
     icon: Database,
     nodes: [
       { name: 'PostgreSQL', detail: 'Relational · migrations' },
+      { name: 'MySQL', detail: 'Relational · legacy systems' },
       { name: 'MongoDB', detail: 'Documents · ODM' },
+      { name: 'Redis', detail: 'Cache · queues' },
+    ],
+  },
+  {
+    code: '04',
+    name: 'Infrastructure',
+    protocol: 'Docker · CI',
+    icon: Cloud,
+    nodes: [
+      { name: 'AWS', detail: 'S3 · EC2 · managed services' },
+      { name: 'VPS', detail: 'Linux servers · deployments' },
+      { name: 'Docker', detail: 'Containers · compose' },
+    ],
+  },
+  {
+    code: '05',
+    name: 'Testing',
+    protocol: 'Jest · E2E',
+    icon: Shield,
+    nodes: [
+      { name: 'Unit · Integration', detail: 'Jest · supertest' },
+      { name: 'E2E', detail: 'Critical flows · regression' },
+    ],
+  },
+  {
+    code: '06',
+    name: 'Maintenance',
+    protocol: 'Monitor · Support',
+    icon: Settings,
+    nodes: [
+      { name: 'Monitoring', detail: 'Logs · alerts · health checks' },
+      { name: 'Updates', detail: 'Patches · dependency upgrades' },
     ],
   },
 ];
@@ -42,13 +78,13 @@ const tiers: Tier[] = [
 /** The hero's reference stack, drawn as a delivery pipeline from client to data. */
 export function HeroStack() {
   return (
-    <aside className="hero-stack" aria-label="Reference technology stack">
+    <aside className="hero-stack" aria-label="Reference architecture">
       <div className="hero-stack__head">
         <span className="hero-stack__label">
           <span className="hero-stack__label-dot" aria-hidden="true" />
           Reference architecture
         </span>
-        <span className="hero-stack__status">Standard build</span>
+        <span className="hero-stack__status">Full-lifecycle delivery</span>
       </div>
 
       <ol className="hero-stack__flow">
@@ -81,9 +117,10 @@ export function HeroStack() {
       </ol>
 
       <div className="hero-stack__foot">
-        <span>Typed end to end</span>
+        <span>Typed end to end · Production grade</span>
         <span className="hero-stack__route">
-          Web <ArrowRight size={12} /> API <ArrowRight size={12} /> Data
+          Build <ArrowRight size={12} /> Test <ArrowRight size={12} /> Deploy{' '}
+          <ArrowRight size={12} /> Support
         </span>
       </div>
     </aside>

@@ -7,11 +7,14 @@
  * matched by slug/email, so re-running is safe.
  */
 import { PrismaClient, Role, InquiryStatus } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
 import * as bcrypt from 'bcryptjs';
 import { applyDatabaseUrl } from '../src/env/database-url';
 
 applyDatabaseUrl();
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
+});
 
 const daysAgo = (days: number, hour = 10) => {
   const date = new Date();
@@ -348,6 +351,30 @@ async function main() {
       order: 5,
     },
     {
+      slug: 'greenpac-energy',
+      title: 'Greenpac Energy corporate site',
+      client: 'Greenpac Energy',
+      industry: 'Renewable energy',
+      year: 2026,
+      summary:
+        'Corporate site for a Bangladeshi solar and renewable energy company, from residential installs to industrial systems.',
+      challenge:
+        'Greenpac designs and installs solar systems for homes, housing complexes, factories and government buildings, but its online presence did not show the scale of that work. Prospective customers needed capacity proof — installed and ongoing megawatts, carbon reduction — alongside services and the 25-year module warranty.',
+      approach:
+        'A Next.js site with live capacity statistics (delivered, ongoing and total MW, carbon reduction), the full service catalogue across solar, wind and bio-energy, a four-step work process from planning to operations and maintenance, and a why-solar section for first-time buyers.',
+      outcome:
+        'Live at [greenpacbd.org](https://greenpacbd.org) — the company’s delivered capacity, services and support commitments in one place for customers nationwide.',
+      highlights: [
+        'Live capacity and carbon-reduction statistics',
+        'Full renewable service catalogue',
+        'Four-step delivery and maintenance process',
+      ],
+      stack: ['Next.js', 'TypeScript'],
+      palette: 'moss',
+      featured: false,
+      order: 6,
+    },
+    {
       slug: 'northline-cold-chain',
       title: 'Cold-chain ERP across nine depots',
       client: 'Northline Cold Chain',
@@ -676,27 +703,51 @@ Question nine changes the architecture more often than the other eight combined.
   const testimonials = [
     {
       quote:
-        'They spent the first two weeks in our depots instead of in a slide deck. By the time the build started, the arguments about stock had already been settled.',
-      author: 'Rezaul Karim',
-      role: 'Chief operating officer',
-      company: 'Northline Cold Chain',
+        'Customers used to message us on social media just to ask which products were in stock and which stores carried them. Now the full catalogue, current offers and retail partners across Dhaka live in one clear storefront.',
+      author: 'Kamrul Islam',
+      role: 'Managing Director',
+      company: 'German Butcher',
       order: 1,
     },
     {
       quote:
-        'We asked for a POS. What we got was a stock system that happens to take payments, which is what we actually needed.',
-      author: 'Shahnaz Akter',
-      role: 'Head of retail operations',
-      company: 'Meghna Retail',
+        'Our commercial and industrial clients needed proof of delivered capacity, not just brochures. The new site puts our completed megawatts, carbon impact and full renewable service range front and centre.',
+      author: 'Mehedul',
+      role: 'Director',
+      company: 'Greenpac Energy',
       order: 2,
     },
     {
       quote:
-        'The reconciliation report is the first thing I open every morning. It used to be the last thing we finished every month.',
-      author: 'Imran Chowdhury',
-      role: 'Chief technology officer',
-      company: 'Sundarban Exchange',
+        'Before this site, customers had to call or message us just to understand pricing and turnaround. Now they can review services, check price bands and send a quote request in minutes.',
+      author: 'Sakib Ahmed',
+      role: 'Founder',
+      company: 'GP Print Shop',
       order: 3,
+    },
+    {
+      quote:
+        'Prospective students can finally compare all ten course tracks, see our instructors and read student feedback in Bengali and English without visiting the campus first.',
+      author: 'Moniruzzaman',
+      role: 'Founder & Principal',
+      company: 'Mahi Computer',
+      order: 4,
+    },
+    {
+      quote:
+        'Bike inventory and registration documents used to be scattered across spreadsheets and shared folders. Having every vehicle record and attached document in one sign-in-protected system saves our team hours every week.',
+      author: 'Jobaer Ahmed',
+      role: 'Operations Lead',
+      company: 'Sawari BD',
+      order: 5,
+    },
+    {
+      quote:
+        'Representing five international manufacturers meant our product line was always hard to present clearly online. Pinnacle Mart organised our entire catalogue so buyers can explore every brand and reach our team directly.',
+      author: 'Tarek Sikder',
+      role: 'Managing Director',
+      company: 'Unitrend International',
+      order: 6,
     },
   ];
 
@@ -711,6 +762,16 @@ Question nine changes the architecture more often than the other eight combined.
       await prisma.testimonial.create({ data: { ...testimonial, rating: 5, published: true } });
     }
   }
+
+  // Keep the three original sample testimonials as drafts so the real client list leads.
+  await prisma.testimonial.updateMany({
+    where: {
+      author: {
+        in: ['Rezaul Karim', 'Shahnaz Akter', 'Imran Chowdhury'],
+      },
+    },
+    data: { published: false },
+  });
 
   // --------------------------------------------------------------- clients
   const clients = [
@@ -755,6 +816,13 @@ Question nine changes the architecture more often than the other eight combined.
       note: 'Inventory and document platform for a bike business.',
       linkUrl: '/work/sawari-documents',
       order: 6,
+    },
+    {
+      name: 'Greenpac Energy',
+      sector: 'Renewable energy',
+      note: 'Corporate site for a solar and renewable energy company in Sylhet & Dhaka.',
+      linkUrl: 'https://greenpacbd.org',
+      order: 7,
     },
   ];
 
