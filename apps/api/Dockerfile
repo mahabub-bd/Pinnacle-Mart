@@ -1,7 +1,7 @@
 # Build from the repository root:
 #   docker build -f apps/api/Dockerfile -t pinnacle-api .
 
-FROM node:22-alpine AS builder
+FROM node:24-alpine AS builder
 RUN apk add --no-cache openssl libc6-compat
 WORKDIR /repo
 RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
@@ -16,7 +16,7 @@ COPY apps/api ./apps/api
 COPY packages/types ./packages/types
 RUN pnpm --filter @pinnacle/api prisma:generate && pnpm --filter @pinnacle/api build
 
-FROM node:22-alpine AS runner
+FROM node:24-alpine AS runner
 RUN apk add --no-cache openssl libc6-compat
 RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 WORKDIR /repo

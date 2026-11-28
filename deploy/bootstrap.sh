@@ -1,13 +1,4 @@
-#!/usr/bin/env bash
-#
-# One-command deployment for a fresh Ubuntu/Debian VPS.
-# Run from the project root:  sudo bash deploy/bootstrap.sh
-#
-# - installs Docker if missing
-# - generates deploy/.env.production with a random JWT secret (once)
-# - builds and starts the API, web and Caddy
-# - connects to the configured remote PostgreSQL database
-# - seeds the database only when it is empty
+
 #
 set -euo pipefail
 
@@ -15,7 +6,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 DOMAIN="${DOMAIN:-pinnaclemart.app}"
-COMPOSE=(docker compose --env-file deploy/.env.production -f docker-compose.prod.yml)
+COMPOSE=(docker compose --env-file deploy/.env.production -f docker-compose.yml)
 
 say() { printf '\n\033[1;32m==>\033[0m %s\n' "$*"; }
 warn() { printf '\n\033[1;33m!!\033[0m %s\n' "$*"; }
@@ -51,7 +42,12 @@ if [ ! -f deploy/.env.production ]; then
   say "Generating deploy/.env.production"
   JWT_SECRET="$(openssl rand -hex 48)"
   cat > deploy/.env.production <<EOF
-DATABASE_URL=
+DATABASE_HOST=
+DATABASE_PORT=5432
+DATABASE_NAME=
+DATABASE_USER=
+DATABASE_PASSWORD=
+DATABASE_SSL=true
 JWT_SECRET=${JWT_SECRET}
 EOF
   chmod 600 deploy/.env.production
@@ -60,18 +56,20 @@ else
 fi
 chmod 600 deploy/.env.production
 
-if ! grep -q '^DATABASE_URL=.' deploy/.env.production; then
-  warn "Set DATABASE_URL to your remote PostgreSQL connection URL in deploy/.env.production, then rerun this script."
-  exit 1
-fi
+for var in DATABASE_HOST DATABASE_NAME DATABASE_USER; do
+  if ! grep -q "^${var}=." deploy/.env.production; then
+    warn "Set ${var} in deploy/.env.production, then rerun this script."
+    exit 1
+  fi
+done
 
 # shellcheck disable=SC1091
 set -a
 . deploy/.env.production
 set +a
 
-if [ -z "${DATABASE_URL:-}" ]; then
-  warn "DATABASE_URL is empty in deploy/.env.production."
+if ! grep -q '^DATABASE_PASSWORD=.' deploy/.env.production; then
+  warn "DATABASE_PASSWORD is empty in deploy/.env.production."
   exit 1
 fi
 

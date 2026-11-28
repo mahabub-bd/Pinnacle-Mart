@@ -19,5 +19,6 @@
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
     "resolveJsonModule": true
-  }
+  },
+  "include": ["prisma.config.ts", "src/**/*.ts", "prisma/**/*.ts"]
 }

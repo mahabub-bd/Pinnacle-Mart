@@ -57,7 +57,7 @@ pinnacle-mart/
 │  └─ types/                  @pinnacle/types — shared HTTP contract (type-only)
 │     └─ src/index.ts           what the API returns, what the web consumes
 ├─ scripts/smoke-test.mjs      end-to-end API/page checks
-└─ docker-compose.prod.yml     production services
+└─ docker-compose.yml     production services
 ```
 
 The repository is a pnpm-workspaces monorepo: `apps/*` holds the runnable
@@ -125,7 +125,8 @@ Change these in production (re-seed with different values, or update the
 
 | Variable | Purpose |
 |---|---|
-| `DATABASE_URL` | PostgreSQL connection string |
+| `DATABASE_HOST` / `DATABASE_PORT` / `DATABASE_NAME` / `DATABASE_USER` / `DATABASE_PASSWORD` | PostgreSQL connection parts — the API composes the URL (or set a full `DATABASE_URL` to override) |
+| `DATABASE_SSL` | Set `false` only if the server has no TLS (development) |
 | `JWT_SECRET` | Signing key — use a long random value in production |
 | `JWT_EXPIRES_IN` | Session lifetime, e.g. `8h` |
 | `PORT` | API port (default `4000`) |
@@ -222,7 +223,7 @@ no external image CDN, no broken links.
 A complete deployment guide is in [DEPLOY.md](DEPLOY.md): VPS + Docker + Caddy
 with automatic HTTPS (Cloudflare **Full (strict)**), or Vercel + Railway + Neon.
 The production compose file is `docker-compose.prod.yml`; configure
-`DATABASE_URL` there to point to your remote PostgreSQL server.
+`DATABASE_HOST`/`DATABASE_NAME`/`DATABASE_USER`/`DATABASE_PASSWORD` there to point to your remote PostgreSQL server.
 `apps/web` builds as a standalone Next.js server and only Caddy publishes ports.
 
 - **Web** — Vercel (or any Node host). Set `API_URL` to the deployed API and

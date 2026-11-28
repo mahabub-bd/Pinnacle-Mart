@@ -3,8 +3,10 @@ import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { PrismaErrorFilter } from './common/prisma-error.filter';
+import { applyDatabaseUrl } from './env/database-url';
 
 async function bootstrap() {
+  applyDatabaseUrl();
   const app = await NestFactory.create(AppModule, { cors: false });
 
   app.setGlobalPrefix('api');

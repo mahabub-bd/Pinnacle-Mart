@@ -9,7 +9,11 @@ services:
     environment:
       NODE_ENV: production
       PORT: 4000
-      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in deploy/.env.production}
+      DATABASE_HOST: ${DATABASE_HOST:?set DATABASE_HOST in deploy/.env.production}
+      DATABASE_PORT: ${DATABASE_PORT:-5432}
+      DATABASE_NAME: ${DATABASE_NAME:?set DATABASE_NAME in deploy/.env.production}
+      DATABASE_USER: ${DATABASE_USER:?set DATABASE_USER in deploy/.env.production}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in deploy/.env.production}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in deploy/.env.production}
       JWT_EXPIRES_IN: 8h
       CORS_ORIGINS: https://pinnaclemart.app

@@ -8,7 +8,9 @@
  */
 import { PrismaClient, Role, InquiryStatus } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import { applyDatabaseUrl } from '../src/env/database-url';
 
+applyDatabaseUrl();
 const prisma = new PrismaClient();
 
 const daysAgo = (days: number, hour = 10) => {
