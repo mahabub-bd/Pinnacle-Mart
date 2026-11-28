@@ -27,7 +27,6 @@ RUN pnpm --filter @pinnacle/api prisma:generate && pnpm --filter @pinnacle/api b
 
 FROM node:24-alpine AS runner
 RUN apk add --no-cache openssl libc6-compat wget
-RUN corepack enable && corepack prepare pnpm@12.23.0 --activate
 WORKDIR /repo
 ENV NODE_ENV=production
 ENV PORT=4000
@@ -48,4 +47,8 @@ ENV HOME=/home/node
 USER node
 
 EXPOSE 4000
-CMD ["sh", "-c", "pnpm --filter @pinnacle/api exec prisma migrate deploy && node apps/api/dist/main.js"]
+# Run the prisma7 binary directly — invoking pnpm here breaks: (a) pnpm sees
+# node_modules linked from the builder's store (/root/...) and refuses because
+# the runner user's HOME store differs, and (b) the plain `prisma` bin is now
+# Prisma 8 RC, which rejects `migrate deploy` (a Prisma 7 command).
+CMD ["sh", "-c", "cd apps/api && ./node_modules/.bin/prisma7 migrate deploy && node dist/main.js"]
