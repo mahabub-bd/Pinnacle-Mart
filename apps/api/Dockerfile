@@ -1,5 +1,8 @@
 # Build from the repository root:
 #   docker build -f apps/api/Dockerfile -t pinnacle-api .
+#
+# Installs only @pinnacle/api and its workspace dependencies — the web app's
+# (Next.js, sharp, SWC) packages are never downloaded here.
 
 FROM node:24-alpine AS builder
 RUN apk add --no-cache openssl libc6-compat
@@ -8,22 +11,27 @@ RUN corepack enable && corepack prepare pnpm@12.23.0 --activate
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/package.json
-COPY apps/web/package.json apps/web/package.json
 COPY packages/types/package.json packages/types/package.json
-RUN pnpm install --frozen-lockfile
+
+# `...` = the filter also installs workspace deps of the api (@pinnacle/types).
+# Cache mount keeps the pnpm store between builds, so repeat builds only
+# download what changed.
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile --filter @pinnacle/api...
 
 COPY apps/api ./apps/api
 COPY packages/types ./packages/types
+# Dev dependencies are kept because the runner executes
+# `prisma migrate deploy` (the CLI is a devDependency) at boot.
 RUN pnpm --filter @pinnacle/api prisma:generate && pnpm --filter @pinnacle/api build
 
 FROM node:24-alpine AS runner
-RUN apk add --no-cache openssl libc6-compat
+RUN apk add --no-cache openssl libc6-compat wget
 RUN corepack enable && corepack prepare pnpm@12.23.0 --activate
 WORKDIR /repo
 ENV NODE_ENV=production
 ENV PORT=4000
 
-# Dev dependencies are kept because `prisma migrate deploy` runs at boot.
 COPY --from=builder /repo/node_modules ./node_modules
 COPY --from=builder /repo/apps/api/node_modules ./apps/api/node_modules
 COPY --from=builder /repo/package.json ./package.json
