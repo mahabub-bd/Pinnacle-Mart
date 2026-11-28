@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Service, SiteSettings } from '@pinnacle/types';
-import { Facebook, Github, Linkedin, Mail, MapPin, Phone } from './icons';
+import { Mail, MapPin, Phone, X } from './icons';
 import { Logo } from './logo';
 
 export function SiteFooter({
@@ -26,6 +26,7 @@ export function SiteFooter({
         <div className="footer__grid">
           <div className="footer__about">
             <Logo height={36} />
+            {settings.tagline ? <p className="footer__tagline">{settings.tagline}</p> : null}
             <p>{settings.aboutShort}</p>
             <p className="mono" style={{ marginTop: '1rem' }}>
               EST. {settings.foundedYear} · DHAKA, BANGLADESH
@@ -102,14 +103,8 @@ export function SiteFooter({
               </li>
             </ul>
             <div className="footer__social">
-              <a href={settings.linkedin} aria-label="Pinnacle Mart on LinkedIn" target="_blank" rel="noreferrer">
-                <Linkedin size={17} />
-              </a>
-              <a href={settings.github} aria-label="Pinnacle Mart on GitHub" target="_blank" rel="noreferrer">
-                <Github size={17} />
-              </a>
-              <a href={settings.facebook} aria-label="Pinnacle Mart on Facebook" target="_blank" rel="noreferrer">
-                <Facebook size={17} />
+              <a href={settings.twitter} aria-label="Pinnacle Mart on X" target="_blank" rel="noreferrer">
+                <X size={17} />
               </a>
             </div>
           </div>
@@ -119,7 +114,6 @@ export function SiteFooter({
           <span>
             © {year} {settings.siteName}
           </span>
-          <span>Built with Next.js, NestJS and PostgreSQL</span>
         </div>
       </div>
     </footer>

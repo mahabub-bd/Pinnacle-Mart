@@ -4,11 +4,11 @@ import { IsEmail, IsIn, IsInt, IsOptional, IsString, MaxLength, Min, MinLength }
 import { InquiryStatus } from '@prisma/client';
 
 export const BUDGET_BANDS = [
-  'Under $5k',
-  '$5k – $15k',
-  '$15k – $40k',
-  '$40k – $100k',
-  'Above $100k',
+  'Under ৳5k',
+  '৳5k – ৳15k',
+  '৳15k – ৳40k',
+  '৳40k – ৳100k',
+  'Above ৳100k',
   'Not sure yet',
 ] as const;
 
@@ -42,7 +42,7 @@ export class CreateInquiryDto {
   @MaxLength(120)
   service?: string;
 
-  @ApiPropertyOptional({ example: '$15k – $40k', enum: BUDGET_BANDS })
+  @ApiPropertyOptional({ example: '৳15k – ৳40k', enum: BUDGET_BANDS })
   @IsOptional()
   @IsIn(BUDGET_BANDS)
   budget?: string;
@@ -140,23 +140,11 @@ export class UpdateSettingsDto {
   @MaxLength(120)
   location?: string;
 
-  @ApiPropertyOptional({ example: 'https://linkedin.com/company/pinnacle-mart', maxLength: 240 })
+  @ApiPropertyOptional({ example: 'https://x.com/pinnaclemart', maxLength: 240 })
   @IsOptional()
   @IsString()
   @MaxLength(240)
-  linkedin?: string;
-
-  @ApiPropertyOptional({ example: 'https://github.com/pinnacle-mart', maxLength: 240 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(240)
-  github?: string;
-
-  @ApiPropertyOptional({ example: 'https://facebook.com/pinnaclemart', maxLength: 240 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(240)
-  facebook?: string;
+  twitter?: string;
 
   @ApiPropertyOptional({ example: 'We build web platforms for growing businesses.', maxLength: 2000 })
   @IsOptional()

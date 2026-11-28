@@ -149,9 +149,7 @@ model SiteSetting {
   phone       String   @default("+880 1711-852202")
   address     String   @default("Level 4, House 27, Road 11, Banani, Dhaka 1213")
   location    String   @default("Dhaka")
-  linkedin    String   @default("https://www.linkedin.com/company/pinnaclemart")
-  github      String   @default("https://github.com/pinnaclemart")
-  facebook    String   @default("https://facebook.com/pinnaclemart")
+  twitter     String   @default("https://x.com/pinnaclemart")
   aboutShort  String   @db.Text @default("")
   foundedYear Int      @default(2016)
   updatedAt   DateTime @updatedAt

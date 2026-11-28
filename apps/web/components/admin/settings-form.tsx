@@ -15,9 +15,7 @@ type FormState = {
   phone: string;
   address: string;
   location: string;
-  linkedin: string;
-  github: string;
-  facebook: string;
+  twitter: string;
   aboutShort: string;
 };
 
@@ -29,9 +27,7 @@ const empty: FormState = {
   phone: '',
   address: '',
   location: '',
-  linkedin: '',
-  github: '',
-  facebook: '',
+  twitter: '',
   aboutShort: '',
 };
 
@@ -56,9 +52,7 @@ export function SettingsForm({ role }: { role: string }) {
         phone: data.phone,
         address: data.address,
         location: data.location,
-        linkedin: data.linkedin,
-        github: data.github,
-        facebook: data.facebook,
+        twitter: data.twitter,
         aboutShort: data.aboutShort,
       });
     } catch (caught) {
@@ -285,41 +279,15 @@ export function SettingsForm({ role }: { role: string }) {
               </div>
               <div className="field-grid">
                 <div className="field">
-                  <label className="field__label" htmlFor="settings-linkedin">
-                    LinkedIn
+                  <label className="field__label" htmlFor="settings-twitter">
+                    X (Twitter)
                   </label>
                   <input
-                    id="settings-linkedin"
+                    id="settings-twitter"
                     className="input"
                     type="url"
-                    value={form.linkedin}
-                    onChange={(event) => set('linkedin', event.target.value)}
-                    disabled={isEditor}
-                  />
-                </div>
-                <div className="field">
-                  <label className="field__label" htmlFor="settings-github">
-                    GitHub
-                  </label>
-                  <input
-                    id="settings-github"
-                    className="input"
-                    type="url"
-                    value={form.github}
-                    onChange={(event) => set('github', event.target.value)}
-                    disabled={isEditor}
-                  />
-                </div>
-                <div className="field">
-                  <label className="field__label" htmlFor="settings-facebook">
-                    Facebook
-                  </label>
-                  <input
-                    id="settings-facebook"
-                    className="input"
-                    type="url"
-                    value={form.facebook}
-                    onChange={(event) => set('facebook', event.target.value)}
+                    value={form.twitter}
+                    onChange={(event) => set('twitter', event.target.value)}
                     disabled={isEditor}
                   />
                 </div>

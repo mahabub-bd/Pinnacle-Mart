@@ -5,15 +5,20 @@ import { ArrowRight, serviceIcons } from './icons';
 export function ServiceGrid({ services }: { services: Service[] }) {
   return (
     <ul className="service-grid">
-      {services.map((service) => {
+      {services.map((service, index) => {
         const Icon = serviceIcons[service.icon] ?? serviceIcons.code;
         return (
           <li key={service.id}>
             <Link href={`/services/${service.slug}`} className="service-card">
-              <div className="service-card__head">
-                <span className="service-card__icon" aria-hidden="true">
-                  <Icon size={18} />
+              <div className="service-card__top">
+                <span className="service-card__index" aria-hidden="true">
+                  {String(index + 1).padStart(2, '0')}
                 </span>
+                <span className="service-card__icon" aria-hidden="true">
+                  <Icon size={20} />
+                </span>
+              </div>
+              <div className="service-card__head">
                 <h3 className="service-card__title">{service.title}</h3>
               </div>
               <p className="service-card__tagline">{service.tagline}</p>

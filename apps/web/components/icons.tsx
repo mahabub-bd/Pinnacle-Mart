@@ -22,6 +22,14 @@ function Svg({ size = 24, children, ...props }: IconProps) {
   );
 }
 
+function SolidSvg({ children, ...props }: IconProps) {
+  return (
+    <Svg {...props} fill="currentColor" stroke="none">
+      {children}
+    </Svg>
+  );
+}
+
 export const ArrowRight = (p: IconProps) => (
   <Svg {...p} className={['arrow', p.className].filter(Boolean).join(' ')}>
     <path d="M4 12h15" />
@@ -142,24 +150,10 @@ export const MapPin = (p: IconProps) => (
   </Svg>
 );
 
-export const Linkedin = (p: IconProps) => (
-  <Svg {...p} strokeWidth={1.5}>
-    <rect x="3" y="3" width="18" height="18" rx="2" />
-    <path d="M7.5 10.5V17M7.5 7.6v.1" />
-    <path d="M11.5 17v-3.6a2.4 2.4 0 0 1 4.8 0V17" />
-  </Svg>
-);
-
-export const Github = (p: IconProps) => (
-  <Svg {...p} strokeWidth={1.5}>
-    <path d="M9 20c-4 1.2-4-2.2-5.5-2.7M15 21v-3.4a2.9 2.9 0 0 0-.8-2.3c2.7-.3 5.3-1.3 5.3-6a4.7 4.7 0 0 0-1.3-3.2 4.4 4.4 0 0 0-.1-3.3s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6 0C6.3 2.5 5.3 2.8 5.3 2.8a4.4 4.4 0 0 0-.1 3.3A4.7 4.7 0 0 0 3.9 9.3c0 4.6 2.6 5.6 5.3 6a2.9 2.9 0 0 0-.8 2.2V21" />
-  </Svg>
-);
-
-export const Facebook = (p: IconProps) => (
-  <Svg {...p} strokeWidth={1.5}>
-    <path d="M15 3h-2.5A3.5 3.5 0 0 0 9 6.5V9H6v3h3v9h3v-9h3l.5-3H12V6.5a1 1 0 0 1 1-1h2z" />
-  </Svg>
+export const X = (p: IconProps) => (
+  <SolidSvg {...p}>
+    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+  </SolidSvg>
 );
 
 export const LogOut = (p: IconProps) => (
@@ -331,14 +325,89 @@ export const Server = (p: IconProps) => (
   </Svg>
 );
 
+/* Solid service glyphs — shared by the cards and the header mega-menu. */
+export const SolidCode = (p: IconProps) => (
+  <SolidSvg {...p}>
+    <path d="M9 4 L2 12 L9 20 L6.8 17.6 L3.5 12 L6.8 6.4 Z" />
+    <path d="M15 4 L22 12 L15 20 L17.2 17.6 L20.5 12 L17.2 6.4 Z" />
+  </SolidSvg>
+);
+
+export const SolidCloud = (p: IconProps) => (
+  <SolidSvg {...p}>
+    <circle cx="8.5" cy="14" r="4.5" />
+    <circle cx="15.5" cy="11" r="5.5" />
+    <rect x="5" y="13" width="14" height="6" rx="3" />
+  </SolidSvg>
+);
+
+export const SolidData = (p: IconProps) => (
+  <SolidSvg {...p}>
+    <ellipse cx="12" cy="6" rx="8" ry="3" />
+    <path d="M4 10.2 C4 11.9 7.6 13.2 12 13.2 S20 11.9 20 10.2 L20 12.3 C20 14 16.4 15.3 12 15.3 S4 14 4 12.3 Z" />
+    <path d="M4 16.2 C4 17.9 7.6 19.2 12 19.2 S20 17.9 20 16.2 L20 18.3 C20 20 16.4 21.3 12 21.3 S4 20 4 18.3 Z" />
+  </SolidSvg>
+);
+
+export const SolidLayers = (p: IconProps) => (
+  <SolidSvg {...p}>
+    <path d="M12 3 L21 8 L12 13 L3 8 Z" />
+    <path d="M3 11 L12 16 L21 11 L19.2 12.1 L12 15.9 L4.8 12.1 Z" />
+    <path d="M3 16 L12 21 L21 16 L19.2 17.1 L12 20.9 L4.8 17.1 Z" />
+  </SolidSvg>
+);
+
+export const SolidShield = (p: IconProps) => (
+  <SolidSvg {...p}>
+    <path
+      fillRule="evenodd"
+      d="M12 2 4 5.2v5.9c0 4.9 3.3 9 8 10.9 4.7-1.9 8-6 8-10.9V5.2zm-1.4 13.7-3.5-3.5 1.7-1.7 1.8 1.8 4.6-4.6 1.7 1.7z"
+    />
+  </SolidSvg>
+);
+
+export const SolidSpark = (p: IconProps) => (
+  <SolidSvg {...p}>
+    <path d="M12 2 L14.2 8.4 L20.5 11 L14.2 13.6 L12 20 L9.8 13.6 L3.5 11 L9.8 8.4 Z" />
+    <path d="M19 15 L20 17.8 L22.8 18.8 L20 19.8 L19 22.6 L18 19.8 L15.2 18.8 L18 17.8 Z" />
+  </SolidSvg>
+);
+
+export const SolidGlobe = (p: IconProps) => (
+  <SolidSvg {...p}>
+    <path
+      fillRule="evenodd"
+      d="M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20Zm-8.7 6.3h17.4v1.8H3.3zm0 7.6h17.4v1.8H3.3zM11.2 10.1h1.6v3.8h-1.6z"
+    />
+  </SolidSvg>
+);
+
+export const SolidMail = (p: IconProps) => (
+  <SolidSvg {...p}>
+    <path
+      fillRule="evenodd"
+      d="M3 5h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm.5 2.2 8.5 6 8.5-6H3.5Z"
+    />
+  </SolidSvg>
+);
+
+export const SolidServer = (p: IconProps) => (
+  <SolidSvg {...p}>
+    <path
+      fillRule="evenodd"
+      d="M3 4h18a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm3 4.2h1.8v1.8H6zm5-.2h7v2h-7zM6 14.2h1.8v1.8H6zm5-.2h7v2h-7z"
+    />
+  </SolidSvg>
+);
+
 export const serviceIcons: Record<string, (p: IconProps) => ReactElement> = {
-  code: Code,
-  cloud: Cloud,
-  data: Database,
-  layers: Layers,
-  shield: Shield,
-  spark: Spark,
-  globe: Globe,
-  mail: Mail,
-  server: Server,
+  code: SolidCode,
+  cloud: SolidCloud,
+  data: SolidData,
+  layers: SolidLayers,
+  shield: SolidShield,
+  spark: SolidSpark,
+  globe: SolidGlobe,
+  mail: SolidMail,
+  server: SolidServer,
 };

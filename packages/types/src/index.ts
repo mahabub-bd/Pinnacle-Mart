@@ -142,9 +142,7 @@ export interface SiteSettings {
   phone: string;
   address: string;
   location: string;
-  linkedin: string;
-  github: string;
-  facebook: string;
+  twitter: string;
   aboutShort: string;
   foundedYear: number;
   updatedAt: string;

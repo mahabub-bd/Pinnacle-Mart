@@ -54,7 +54,7 @@ export class CreateServiceDto {
   @MaxLength(80)
   engagement?: string;
 
-  @ApiPropertyOptional({ example: 'From $10,000', maxLength: 80 })
+  @ApiPropertyOptional({ example: 'From ৳10,000', maxLength: 80 })
   @IsOptional()
   @IsString()
   @MaxLength(80)
