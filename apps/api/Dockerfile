@@ -29,6 +29,10 @@ COPY --from=builder /repo/apps/api/node_modules ./apps/api/node_modules
 COPY --from=builder /repo/package.json ./package.json
 COPY --from=builder /repo/pnpm-workspace.yaml ./pnpm-workspace.yaml
 COPY --from=builder /repo/apps/api/package.json ./apps/api/package.json
+# Prisma config: composes DATABASE_URL from the DATABASE_* env parts and is
+# loaded by `prisma migrate deploy` at boot.
+COPY --from=builder /repo/apps/api/prisma.config.ts ./apps/api/prisma.config.ts
+COPY --from=builder /repo/apps/api/src/env ./apps/api/src/env
 COPY --from=builder /repo/apps/api/dist ./apps/api/dist
 COPY --from=builder /repo/apps/api/prisma ./apps/api/prisma
 
