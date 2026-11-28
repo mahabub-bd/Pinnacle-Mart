@@ -1,0 +1,11 @@
+{
+  email admin@pinnaclemart.app
+}
+
+pinnaclemart.app {
+  encode zstd gzip
+
+  # Only the Next.js server is published. It proxies admin/contact requests to
+  # the API over the private Docker network, so the API has no public route.
+  reverse_proxy web:3000
+}

@@ -1,0 +1,24 @@
+{
+  "name": "@pinnacle/web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pinnacle Mart website and admin panel — Next.js App Router",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@pinnacle/types": "workspace:*",
+    "next": "16.4.6",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.0"
+  }
+}

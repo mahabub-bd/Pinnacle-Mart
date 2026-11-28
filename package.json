@@ -1,0 +1,26 @@
+{
+  "name": "pinnacle-mart",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "description": "Pinnacle Mart — software & IT consultancy platform (Next.js + NestJS + PostgreSQL)",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "dev": "pnpm db:generate && concurrently -n api,web -c green,cyan \"pnpm --filter @pinnacle/api dev\" \"pnpm --filter @pinnacle/web dev\"",
+    "build": "pnpm --filter @pinnacle/api build && pnpm --filter @pinnacle/web build",
+    "start:api": "pnpm --filter @pinnacle/api start:prod",
+    "start:web": "pnpm --filter @pinnacle/web start",
+    "db:generate": "pnpm --filter @pinnacle/api prisma:generate",
+    "db:migrate": "pnpm --filter @pinnacle/api prisma:migrate",
+    "db:deploy": "pnpm --filter @pinnacle/api prisma:deploy",
+    "db:seed": "pnpm --filter @pinnacle/api prisma:seed",
+    "db:studio": "pnpm --filter @pinnacle/api prisma:studio",
+    "smoke": "node scripts/smoke-test.mjs",
+    "setup": "pnpm install --frozen-lockfile && pnpm db:generate && pnpm db:deploy && pnpm db:seed"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

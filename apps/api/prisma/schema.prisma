@@ -1,0 +1,173 @@
+// Pinnacle Mart — data model
+// PostgreSQL + Prisma. Content tables drive both the public site and the admin panel.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+}
+
+enum InquiryStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  WON
+  LOST
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(EDITOR)
+  lastLoginAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  tagline     String
+  description String   @db.Text
+  icon        String   @default("code")
+  features    String[] @default([])
+  engagement  String?
+  startingAt  String?
+  order       Int      @default(0)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([published, order])
+}
+
+model Project {
+  id         String   @id @default(cuid())
+  slug       String   @unique
+  title      String
+  client     String
+  industry   String
+  year       Int
+  summary    String   @db.Text
+  challenge  String   @db.Text
+  approach   String   @db.Text
+  outcome    String   @db.Text
+  highlights String[] @default([])
+  stack      String[] @default([])
+  palette    String   @default("emerald")
+  featured   Boolean  @default(false)
+  published  Boolean  @default(true)
+  order      Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([published, order])
+}
+
+model Post {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  excerpt     String    @db.Text
+  content     String    @db.Text
+  category    String    @default("Engineering")
+  author      String    @default("Pinnacle Mart")
+  readMinutes Int       @default(5)
+  published   Boolean   @default(false)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([published, publishedAt])
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  name      String
+  role      String
+  bio       String   @db.Text
+  focus     String[] @default([])
+  email     String?
+  linkedin  String?
+  order     Int      @default(0)
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([published, order])
+}
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  quote     String   @db.Text
+  author    String
+  role      String
+  company   String
+  rating    Int      @default(5)
+  order     Int      @default(0)
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([published, order])
+}
+
+model Inquiry {
+  id        String        @id @default(cuid())
+  name      String
+  email     String
+  company   String?
+  phone     String?
+  service   String?
+  budget    String?
+  message   String        @db.Text
+  status    InquiryStatus @default(NEW)
+  notes     String?       @db.Text
+  source    String        @default("website")
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model SiteSetting {
+  id          Int      @id @default(1)
+  siteName    String   @default("Pinnacle Mart")
+  tagline     String   @default("Software Engineering & IT Consultancy")
+  email       String   @default("hello@pinnaclemart.com")
+  phone       String   @default("+880 1711-852202")
+  address     String   @default("Level 4, House 27, Road 11, Banani, Dhaka 1213")
+  location    String   @default("Dhaka")
+  linkedin    String   @default("https://www.linkedin.com/company/pinnaclemart")
+  github      String   @default("https://github.com/pinnaclemart")
+  facebook    String   @default("https://facebook.com/pinnaclemart")
+  aboutShort  String   @db.Text @default("")
+  foundedYear Int      @default(2016)
+  updatedAt   DateTime @updatedAt
+}
+
+model Client {
+  id        String   @id @default(cuid())
+  name      String
+  sector    String
+  note      String   @db.Text
+  linkUrl   String?
+  logoUrl   String?
+  order     Int      @default(0)
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([published, order])
+}
