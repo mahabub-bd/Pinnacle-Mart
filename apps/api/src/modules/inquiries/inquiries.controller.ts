@@ -27,21 +27,25 @@ export class AdminInquiriesController {
   constructor(private readonly inquiries: InquiriesService) {}
 
   @Get()
+  @ApiOperation({ summary: 'List inquiries with filters and pagination (admin)' })
   list(@Query() query: ListInquiriesQuery) {
     return this.inquiries.list(query);
   }
 
   @Get(':id')
+  @ApiOperation({ summary: 'Get a single inquiry (admin)' })
   findOne(@Param('id') id: string) {
     return this.inquiries.findOne(id);
   }
 
   @Patch(':id')
+  @ApiOperation({ summary: 'Update inquiry status or notes (admin)' })
   update(@Param('id') id: string, @Body() dto: UpdateInquiryDto) {
     return this.inquiries.update(id, dto);
   }
 
   @Delete(':id')
+  @ApiOperation({ summary: 'Delete an inquiry (admin)' })
   @Roles(Role.ADMIN)
   remove(@Param('id') id: string) {
     return this.inquiries.remove(id);

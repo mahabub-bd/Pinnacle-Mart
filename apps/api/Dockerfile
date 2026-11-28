@@ -4,7 +4,7 @@
 FROM node:24-alpine AS builder
 RUN apk add --no-cache openssl libc6-compat
 WORKDIR /repo
-RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
+RUN corepack enable && corepack prepare pnpm@12.23.0 --activate
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/package.json
@@ -18,7 +18,7 @@ RUN pnpm --filter @pinnacle/api prisma:generate && pnpm --filter @pinnacle/api b
 
 FROM node:24-alpine AS runner
 RUN apk add --no-cache openssl libc6-compat
-RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
+RUN corepack enable && corepack prepare pnpm@12.23.0 --activate
 WORKDIR /repo
 ENV NODE_ENV=production
 ENV PORT=4000

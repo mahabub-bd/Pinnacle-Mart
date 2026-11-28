@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Public } from '../../common/public.decorator';
 import { Roles } from '../../common/roles.decorator';
@@ -13,6 +13,7 @@ export class TestimonialsController {
   constructor(private readonly testimonials: TestimonialsService) {}
 
   @Get()
+  @ApiOperation({ summary: 'List published testimonials' })
   findAll() {
     return this.testimonials.findPublished();
   }
@@ -26,22 +27,27 @@ export class AdminTestimonialsController {
   constructor(private readonly testimonials: TestimonialsService) {}
 
   @Get()
+  @ApiOperation({ summary: 'List all testimonials (admin)' })
   findAll() {
     return this.testimonials.findAll();
   }
 
   @Post()
+  @ApiOperation({ summary: 'Create a testimonial (admin)' })
   create(@Body() dto: CreateTestimonialDto) {
     return this.testimonials.create(dto);
   }
 
   @Patch(':id')
+  @ApiOperation({ summary: 'Update a testimonial (admin)' })
   update(@Param('id') id: string, @Body() dto: UpdateTestimonialDto) {
     return this.testimonials.update(id, dto);
   }
 
   @Delete(':id')
+  @ApiOperation({ summary: 'Delete a testimonial (admin)' })
   remove(@Param('id') id: string) {
     return this.testimonials.remove(id);
   }
 }
+

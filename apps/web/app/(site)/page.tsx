@@ -161,71 +161,82 @@ export default async function HomePage() {
 
 
 
-      <section className="hero">
+      <section className="hero" aria-labelledby="hero-title">
+        <div className="hero__grid" aria-hidden="true" />
+        <div className="hero__glow" aria-hidden="true" />
+
         <div className="container hero__inner">
-          <div className="hero__rail">
-            <p className="eyebrow">Software Engineering &amp; IT Consultancy</p>
-            <p className="hero__rail-meta">
-              <span>Dhaka</span>
+          <div className="hero__topline">
+            <p className="hero__tag">
+              <span className="hero__dot" aria-hidden="true" />
+              Software Engineering &amp; IT Consultancy
+            </p>
+            <p className="hero__availability">
+              <span>Dhaka, Bangladesh</span>
               <span>Est. {settings.foundedYear}</span>
-              <span>Remote-friendly</span>
             </p>
           </div>
 
-          <h1 className="hero__title">
-            Software that <em>survives</em>
-            <br className="hero__break" /> the work it was built for.
-          </h1>
+          <div className="hero__layout">
+            <div className="hero__content">
+              <h1 id="hero-title" className="hero__title">
+                Software that <em>survives</em>
+                <span className="hero__title-line">the work it was built for.</span>
+              </h1>
 
-          <div className="hero__main">
-            <div className="hero__copy">
               <p className="hero__lede">
                 We design, build and run the systems operations teams depend on — internal
                 software, customer platforms, integrations, and the infrastructure underneath them.
               </p>
+
               <div className="hero__actions">
                 <Link href="/contact" className="btn btn--primary btn--lg">
                   Start a project
                   <ArrowRight size={17} className="arrow" />
                 </Link>
-                <Link href="/work" className="btn btn--ghost btn--lg">
+                <Link href="/work" className="btn btn--outline btn--lg">
                   See the work
                 </Link>
               </div>
+
+              <dl className="hero__facts">
+                <div>
+                  <dt>Disciplines</dt>
+                  <dd>Software · Platforms · Cloud</dd>
+                </div>
+                <div>
+                  <dt>Engagement</dt>
+                  <dd>Discovery, then fortnightly slices</dd>
+                </div>
+                <div>
+                  <dt>Studio</dt>
+                  <dd>{settings.location} · remote-friendly</dd>
+                </div>
+              </dl>
             </div>
 
             <HeroStack />
           </div>
 
-          <dl className="hero__index">
-            <div className="hero__index-item">
-              <dt>
-                <span className="hero__index-no">01</span>
-                Disciplines
-              </dt>
-              <dd>Software · Platforms · Integration · Cloud</dd>
-            </div>
-            <div className="hero__index-item">
-              <dt>
-                <span className="hero__index-no">02</span>
-                Engagement
-              </dt>
-              <dd>Fixed-scope discovery, then fortnightly slices</dd>
-            </div>
-            <div className="hero__index-item">
-              <dt>
-                <span className="hero__index-no">03</span>
-                Studio
-              </dt>
-              <dd>{settings.location} · working remotely</dd>
-            </div>
-          </dl>
+          <div className="hero__footer">
+            <span className="hero__footer-label">How we move</span>
+            <ol className="hero__footer-steps">
+              <li>Discovery</li>
+              <li>Architecture</li>
+              <li>Delivery</li>
+              <li>Support</li>
+            </ol>
+            <Link href="#services" className="hero__jump">
+              Explore services
+              <ArrowRight size={14} className="arrow" />
+            </Link>
+          </div>
         </div>
       </section>
 
 
 
-      <section className="section" aria-labelledby="services-title">
+      <section className="section" id="services" aria-labelledby="services-title">
 
         <div className="container">
 

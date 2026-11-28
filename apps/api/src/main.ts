@@ -34,14 +34,14 @@ async function bootstrap() {
     .addTag('public')
     .addTag('admin')
     .build();
-  SwaggerModule.setup('api/docs', app, SwaggerModule.createDocument(app, swaggerConfig), {
+  SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, swaggerConfig), {
     swaggerOptions: { persistAuthorization: true },
   });
 
   const port = Number(process.env.PORT ?? 4000);
   await app.listen(port, '0.0.0.0');
   // eslint-disable-next-line no-console
-  console.log(`API listening on http://localhost:${port}/api  |  docs at /api/docs`);
+  console.log(`API listening on http://0.0.0.0:${port}/api  |  docs at http://0.0.0.0:${port}/docs`);
 }
 
 void bootstrap();

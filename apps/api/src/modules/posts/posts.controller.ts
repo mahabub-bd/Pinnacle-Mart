@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Public } from '../../common/public.decorator';
 import { Roles } from '../../common/roles.decorator';
@@ -13,11 +13,13 @@ export class PostsController {
   constructor(private readonly posts: PostsService) {}
 
   @Get()
+  @ApiOperation({ summary: 'List published posts' })
   findAll() {
     return this.posts.findPublished();
   }
 
   @Get(':slug')
+  @ApiOperation({ summary: 'Get a published post by slug' })
   findOne(@Param('slug') slug: string) {
     return this.posts.findBySlug(slug);
   }
@@ -31,21 +33,25 @@ export class AdminPostsController {
   constructor(private readonly posts: PostsService) {}
 
   @Get()
+  @ApiOperation({ summary: 'List all posts (admin)' })
   findAll() {
     return this.posts.findAll();
   }
 
   @Post()
+  @ApiOperation({ summary: 'Create a post (admin)' })
   create(@Body() dto: CreatePostDto) {
     return this.posts.create(dto);
   }
 
   @Patch(':id')
+  @ApiOperation({ summary: 'Update a post (admin)' })
   update(@Param('id') id: string, @Body() dto: UpdatePostDto) {
     return this.posts.update(id, dto);
   }
 
   @Delete(':id')
+  @ApiOperation({ summary: 'Delete a post (admin)' })
   remove(@Param('id') id: string) {
     return this.posts.remove(id);
   }
