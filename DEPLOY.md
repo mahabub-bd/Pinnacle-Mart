@@ -1,8 +1,9 @@
 # Deploying Pinnacle Mart
 
-The app is three processes: **Next.js** (public site + admin), **NestJS API**
-(content, auth, enquiries) and **PostgreSQL**. TLS is terminated by Caddy on a
-VPS, or by Vercel/Cloudflare in the managed setup.
+The app has two services: **Next.js** (public site + admin) and **NestJS API**
+(content, auth, enquiries), backed by a remote **PostgreSQL** database.
+TLS is terminated by Caddy on a VPS, or by Vercel/Cloudflare in the managed
+setup.
 
 Two supported paths — pick one.
 
@@ -15,10 +16,13 @@ Compose plugin, a domain on Cloudflare.
 
 ### Fast path
 
-Once the project is on the server, this single command installs Docker, creates
-random secrets, builds everything, waits for health and seeds an empty database:
+Once the project is on the server and its remote PostgreSQL URL is configured,
+this command installs Docker, builds the services, waits for health and seeds
+an empty database:
 
 ```bash
+cp deploy/.env.production.example deploy/.env.production
+# Set DATABASE_URL and JWT_SECRET in deploy/.env.production first.
 sudo DOMAIN=pinnaclemart.app bash deploy/bootstrap.sh
 ```
 
@@ -52,14 +56,17 @@ scp -r D:\Web\Project\pinnacle-mart deploy@YOUR_SERVER_IP:/opt/pinnacle-mart
 
 ### 3. Configure secrets
 
-`deploy/bootstrap.sh` does this for you. Manually:
+`deploy/bootstrap.sh` creates the file and generates `JWT_SECRET` if it does
+not exist. Manually:
 
 ```bash
 cp deploy/.env.production.example deploy/.env.production
 nano deploy/.env.production
 ```
 
-Set a long `POSTGRES_PASSWORD` and a 48-byte `JWT_SECRET`:
+Set `DATABASE_URL` to the remote PostgreSQL connection URL. URL-encode special
+characters in its username or password, and allow connections from the VPS IP
+in the provider firewall. Set a 48-byte `JWT_SECRET`:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
@@ -69,8 +76,8 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 
 ```bash
 docker compose --env-file deploy/.env.production -f docker-compose.prod.yml up -d --build
-docker compose -f docker-compose.prod.yml ps
-docker compose -f docker-compose.prod.yml logs -f caddy
+docker compose --env-file deploy/.env.production -f docker-compose.prod.yml ps
+docker compose --env-file deploy/.env.production -f docker-compose.prod.yml logs -f caddy
 ```
 
 Caddy requests a Let's Encrypt certificate for `pinnaclemart.app`. Once the log
@@ -79,7 +86,7 @@ shows `certificate obtained successfully`, open `https://pinnaclemart.app`.
 ### 5. Seed the database (first deploy only)
 
 ```bash
-docker compose --env-file deploy/.env.production -f docker-compose.prod.yml exec api npx prisma db seed
+docker compose --env-file deploy/.env.production -f docker-compose.prod.yml exec api pnpm --filter @pinnacle/api prisma:seed
 ```
 
 Then sign in at `/admin` with the seeded administrator and change the password
@@ -104,12 +111,9 @@ Migrations run automatically when the API container starts (`prisma migrate depl
 
 ### Backups
 
-```bash
-docker compose -f docker-compose.prod.yml exec -T db \
-  pg_dump -U mahabub pinnaclemart | gzip > "backup-$(date +%F).sql.gz"
-```
-
-Copy the file off the server and test a restore before you need it.
+Use your database provider's snapshot/backup tooling, or run `pg_dump` from a
+trusted machine that can reach the database. Keep backups off the application
+server and test a restore before you need it.
 
 ---
 
@@ -157,11 +161,12 @@ Notes: the API needs `prisma migrate deploy` on every release. Use Railway's
       `admin@pinnaclemart.com` / `Admin@12345` must not survive production.
       Easiest: update the `User` rows with a fresh bcrypt hash, or re-seed with
       edited credentials.
-- [ ] PostgreSQL is not exposed publicly (the production compose file only
-      exposes 80/443; the DB stays on the internal network).
+- [ ] Remote PostgreSQL allows connections only from trusted sources, uses TLS
+      where supported, and the connection URL is kept in
+      `deploy/.env.production`.
 - [ ] Cloudflare: Full (strict), Always Use HTTPS, Bot Fight Mode optional.
 - [ ] Backups scheduled and a restore tested.
-- [ ] `POSTGRES_PASSWORD` stored only in `deploy/.env.production` (chmod 600).
+- [ ] `DATABASE_URL` stored only in `deploy/.env.production` (chmod 600).
 
 ---
 
@@ -174,7 +179,7 @@ Internet → Cloudflare (TLS edge)
               │
         web (Next.js :3000) ── server-side fetch ──► api (NestJS :4000)
                                                           │
-                                                     db (Postgres :5432)
+                                                     remote PostgreSQL
 ```
 
 Only Caddy publishes ports. The API is reachable only from the web container,

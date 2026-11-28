@@ -4,8 +4,9 @@
 # Run from the project root:  sudo bash deploy/bootstrap.sh
 #
 # - installs Docker if missing
-# - generates deploy/.env.production with random secrets (once)
-# - builds and starts PostgreSQL, API, web and Caddy
+# - generates deploy/.env.production with a random JWT secret (once)
+# - builds and starts the API, web and Caddy
+# - connects to the configured remote PostgreSQL database
 # - seeds the database only when it is empty
 #
 set -euo pipefail
@@ -48,23 +49,31 @@ fi
 mkdir -p deploy
 if [ ! -f deploy/.env.production ]; then
   say "Generating deploy/.env.production"
-  POSTGRES_PASSWORD="$(openssl rand -hex 24)"
   JWT_SECRET="$(openssl rand -hex 48)"
   cat > deploy/.env.production <<EOF
-POSTGRES_USER=mahabub
-POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-POSTGRES_DB=pinnaclemart
+DATABASE_URL=
 JWT_SECRET=${JWT_SECRET}
 EOF
   chmod 600 deploy/.env.production
 else
   say "Keeping the existing deploy/.env.production"
 fi
+chmod 600 deploy/.env.production
+
+if ! grep -q '^DATABASE_URL=.' deploy/.env.production; then
+  warn "Set DATABASE_URL to your remote PostgreSQL connection URL in deploy/.env.production, then rerun this script."
+  exit 1
+fi
 
 # shellcheck disable=SC1091
 set -a
 . deploy/.env.production
 set +a
+
+if [ -z "${DATABASE_URL:-}" ]; then
+  warn "DATABASE_URL is empty in deploy/.env.production."
+  exit 1
+fi
 
 # ----------------------------------------------------------------- build
 say "Building images (first run takes a few minutes)"
@@ -74,18 +83,29 @@ say "Starting the stack"
 "${COMPOSE[@]}" up -d
 
 say "Waiting for the API to report healthy"
+API_READY=0
 for _ in $(seq 1 40); do
   if "${COMPOSE[@]}" exec -T api wget -qO- http://127.0.0.1:4000/api/health >/dev/null 2>&1; then
+    API_READY=1
     break
   fi
   sleep 2
 done
+if [ "$API_READY" -ne 1 ]; then
+  warn "API did not become healthy. Check the API logs and remote database connectivity."
+  "${COMPOSE[@]}" logs --tail=100 api
+  exit 1
+fi
 
 # ------------------------------------------------------------------ seed
-USERS="$("${COMPOSE[@]}" exec -T db psql -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -tAc 'select count(*) from "User";' 2>/dev/null | tr -d '[:space:]' || true)"
-if [ "${USERS:-0}" = "0" ]; then
+USERS="$("${COMPOSE[@]}" exec -T api pnpm --filter @pinnacle/api exec node -e 'const { PrismaClient } = require("@prisma/client"); const db = new PrismaClient(); db.user.count().then((count) => console.log(count)).catch((error) => { console.error(error); process.exitCode = 1; }).finally(() => db.$disconnect())' | tr -d '[:space:]')"
+if ! [[ "$USERS" =~ ^[0-9]+$ ]]; then
+  warn "Could not read the user count from the remote database."
+  exit 1
+fi
+if [ "$USERS" = "0" ]; then
   say "Seeding the empty database"
-  "${COMPOSE[@]}" exec -T api npx prisma db seed
+  "${COMPOSE[@]}" exec -T api pnpm --filter @pinnacle/api prisma:seed
 else
   say "Database already has ${USERS} user(s); skipping seed"
 fi

@@ -57,7 +57,7 @@ pinnacle-mart/
 │  └─ types/                  @pinnacle/types — shared HTTP contract (type-only)
 │     └─ src/index.ts           what the API returns, what the web consumes
 ├─ scripts/smoke-test.mjs      end-to-end API/page checks
-└─ docker-compose.yml          PostgreSQL for local development
+└─ docker-compose.prod.yml     production services
 ```
 
 The repository is a pnpm-workspaces monorepo: `apps/*` holds the runnable
@@ -69,7 +69,8 @@ shipped as TypeScript source (no build step); Next transpiles it via
 
 ## Quick start
 
-Requirements: **Node.js 20+**, **pnpm 9+**, **PostgreSQL 14+** (or Docker).
+Requirements: **Node.js 20+**, **pnpm 9+**, and a reachable remote PostgreSQL
+development database.
 
 ```powershell
 cd D:\Web\Project\pinnacle-mart
@@ -77,21 +78,19 @@ cd D:\Web\Project\pinnacle-mart
 # 1. install the monorepo
 pnpm install
 
-# 2. start PostgreSQL (skip if you already have a database)
-#    The dev compose publishes the database on 5433 so it does not collide with
-#    other projects already using 5432.
-docker compose up -d db
-
-# 3. create the environment files
+# 2. create the environment files
 Copy-Item apps\api\.env.example apps\api\.env
 Copy-Item apps\web\.env.example apps\web\.env.local
+
+# 3. Set DATABASE_URL in apps\api\.env to your remote development database.
+#    Do not use the production database for local development.
 
 # 4. generate the Prisma client, apply migrations, seed demo content
 pnpm db:generate
 pnpm db:deploy
 pnpm db:seed
 
-# 5. run web + api together
+# 5. run web + api together (no Docker required)
 pnpm dev
 ```
 
@@ -222,8 +221,9 @@ no external image CDN, no broken links.
 
 A complete deployment guide is in [DEPLOY.md](DEPLOY.md): VPS + Docker + Caddy
 with automatic HTTPS (Cloudflare **Full (strict)**), or Vercel + Railway + Neon.
-The production compose file is `docker-compose.prod.yml`; `apps/web` builds as a
-standalone Next.js server and only Caddy publishes ports.
+The production compose file is `docker-compose.prod.yml`; configure
+`DATABASE_URL` there to point to your remote PostgreSQL server.
+`apps/web` builds as a standalone Next.js server and only Caddy publishes ports.
 
 - **Web** — Vercel (or any Node host). Set `API_URL` to the deployed API and
   `NEXT_PUBLIC_SITE_URL` to the public origin. Cookies are marked `secure` when
@@ -232,6 +232,8 @@ standalone Next.js server and only Caddy publishes ports.
   release, then start `node dist/main.js`.
 - **Database** — Neon, Supabase, RDS or a managed PostgreSQL instance. Keep
   `?sslmode=require` in `DATABASE_URL` where the provider requires it.
+- **VPS production compose** — set the remote `DATABASE_URL` in
+  `deploy/.env.production`; the production stack does not run a local database.
 - Rotate `JWT_SECRET`, replace demo accounts, and set
   `CORS_ORIGINS=https://your-domain` before going live.
 
