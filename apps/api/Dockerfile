@@ -36,9 +36,12 @@ COPY --from=builder /repo/apps/api/node_modules ./apps/api/node_modules
 COPY --from=builder /repo/package.json ./package.json
 COPY --from=builder /repo/pnpm-workspace.yaml ./pnpm-workspace.yaml
 COPY --from=builder /repo/apps/api/package.json ./apps/api/package.json
-# Prisma config: composes DATABASE_URL from the DATABASE_* env parts and is
-# loaded by `prisma migrate deploy` at boot.
-COPY --from=builder /repo/apps/api/prisma.config.ts ./apps/api/prisma.config.ts
+# Prisma 7 CLI config (prisma7.config.ts) — composes DATABASE_URL from the
+# DATABASE_* env parts and is loaded by `prisma7 migrate deploy` at boot.
+# prisma.config.ts is Prisma 8 RC config and is deliberately NOT copied:
+# without prisma7.config.ts present the prisma7 CLI falls back to scanning it
+# and dies with "Failed to parse syntax of config file".
+COPY --from=builder /repo/apps/api/prisma7.config.ts ./apps/api/prisma7.config.ts
 COPY --from=builder /repo/apps/api/src/env ./apps/api/src/env
 COPY --from=builder /repo/apps/api/dist ./apps/api/dist
 COPY --from=builder /repo/apps/api/prisma ./apps/api/prisma
