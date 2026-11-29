@@ -5,6 +5,7 @@ import { adminFetch } from '@/lib/admin-client';
 import { formatDate } from '@/lib/format';
 import type { SiteSettings } from '@pinnacle/types';
 import { Alert, Check, Facebook, LinkedIn, Loader, X, YouTube } from '../icons';
+import { PageHeader } from './page-header';
 import { Toast, useToast } from './toast';
 
 type FormState = {
@@ -20,6 +21,7 @@ type FormState = {
   linkedin: string;
   youtube: string;
   aboutShort: string;
+  usdToBdtRate: string;
 };
 
 const socialFields = [
@@ -42,6 +44,7 @@ const empty: FormState = {
   linkedin: '',
   youtube: '',
   aboutShort: '',
+  usdToBdtRate: '',
 };
 
 export function SettingsForm({ role }: { role: string }) {
@@ -70,6 +73,7 @@ export function SettingsForm({ role }: { role: string }) {
         linkedin: data.linkedin,
         youtube: data.youtube,
         aboutShort: data.aboutShort,
+        usdToBdtRate: String(data.usdToBdtRate ?? 0),
       });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not load site settings.');
@@ -108,6 +112,7 @@ export function SettingsForm({ role }: { role: string }) {
         body: {
           ...form,
           foundedYear: Number(form.foundedYear) || loaded?.foundedYear || 2016,
+          usdToBdtRate: Number(form.usdToBdtRate) || 0,
         },
       });
       setLoaded(updated);
@@ -123,15 +128,10 @@ export function SettingsForm({ role }: { role: string }) {
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 [&_h1]:text-[clamp(1.5rem,2.4vw,1.95rem)] [&_h1]:leading-[1.05] [&_h1]:tracking-[-0.03em] [&_p]:mt-[0.35rem] [&_p]:max-w-[62ch] [&_p]:text-sm [&_p]:text-fg-3">
-        <div>
-          <h1>Site settings</h1>
-          <p>
-            Contact details, social links and the description used in the footer. These values are
-            read by the public website on every request.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Site settings"
+        description="Contact details, social links and the description used in the footer. These values are read by the public website on every request."
+      />
 
       {error ? (
         <div className="panel">
@@ -231,6 +231,28 @@ export function SettingsForm({ role }: { role: string }) {
                     Neighbourhood and city, as it should read in the home page index.
                   </p>
                 </div>
+              </div>
+            </section>
+
+            <section className="grid gap-4 rounded-lg border border-line bg-surface p-[1.15rem]" aria-labelledby="settings-currency">
+              <div className="flex items-baseline justify-between gap-4 border-b border-line pb-[0.6rem] [&_h2]:text-base [&_h2]:tracking-[-0.015em] [&_span]:font-mono [&_span]:text-[9px] [&_span]:uppercase [&_span]:tracking-[0.1em] [&_span]:text-fg-3">
+                <h2 id="settings-currency">Currency</h2>
+                <span>Invoices</span>
+              </div>
+              <div className="field max-w-sm">
+                <label className="field__label" htmlFor="settings-usdToBdtRate">USD to BDT rate</label>
+                <input
+                  id="settings-usdToBdtRate"
+                  className="input"
+                  type="number"
+                  min="0"
+                  step="0.0001"
+                  inputMode="decimal"
+                  value={form.usdToBdtRate}
+                  onChange={(event) => set('usdToBdtRate', event.target.value)}
+                  disabled={isEditor}
+                />
+                <p className="field__hint">BDT for 1 USD. This rate converts USD catalog prices when added to an invoice. Set to 0 to leave the rate unset.</p>
               </div>
             </section>
 

@@ -1,14 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
 import { adminFetch } from '@/lib/admin-client';
 import { formatTaka } from '@/lib/format';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Loader } from '../icons';
+import { PageHeader } from './page-header';
 import { Toast, useToast } from './toast';
 
 type Summary = {
   invoicedMinor: number;
   collectedMinor: number;
+  cashBalanceMinor: number;
   outstandingMinor: number;
   overdueMinor: number;
   overdueCount: number;
@@ -67,16 +69,18 @@ export function AccountingView() {
   );
   return (
     <section className="resource">
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[clamp(1.5rem,2.4vw,1.95rem)] leading-[1.05] tracking-[-0.03em]">Accounting</h1>
-          <p className="mt-1.5 max-w-[62ch] text-sm text-fg-3">
-            The profit and loss picture: payments received, outstanding invoices and monthly income versus expenses.
-          </p>
-        </div>
-      </header>
+      <PageHeader
+        title="Accounting"
+        description="Cash balances, receivables and cash-basis profit and loss."
+      />
 
       <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
+        <StatTile
+          label="Cash balance"
+          value={formatTaka(summary.cashBalanceMinor)}
+          sub="Combined payment accounts"
+          tone={summary.cashBalanceMinor >= 0 ? 'good' : 'bad'}
+        />
         <StatTile label="Collected" value={formatTaka(summary.collectedMinor)} tone="good" />
         <StatTile label="Outstanding" value={formatTaka(summary.outstandingMinor)} tone="warn" />
         <StatTile
@@ -87,9 +91,9 @@ export function AccountingView() {
         />
         <StatTile label="Expenses" value={formatTaka(summary.expensesMinor)} tone="neutral" />
         <StatTile
-          label="Profit (cash)"
+          label="Profit / (loss)"
           value={formatTaka(summary.profitMinor)}
-          sub="Payments received − expenses"
+          sub="Cash basis: payments received − expenses"
           tone={summary.profitMinor >= 0 ? 'good' : 'bad'}
         />
         <StatTile label="Invoiced total" value={formatTaka(summary.invoicedMinor)} tone="neutral" />
@@ -102,12 +106,12 @@ export function AccountingView() {
           <div key={row.month} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
             <div className="flex h-full items-end gap-[3px]">
               <div
-                className="w-2.5 rounded-t-sm bg-emerald-600 [min-height:2px]"
+                className="w-2.5 rounded-t-sm bg-emerald-600 min-h-[2px]"
                 style={{ height: `${Math.round((row.incomeMinor / maxMonthly) * 100)}%` }}
                 title={`Income ${formatTaka(row.incomeMinor)}`}
               />
               <div
-                className="w-2.5 rounded-t-sm bg-red-500 [min-height:2px]"
+                className="w-2.5 rounded-t-sm bg-red-500 min-h-[2px]"
                 style={{ height: `${Math.round((row.expenseMinor / maxMonthly) * 100)}%` }}
                 title={`Expenses ${formatTaka(row.expenseMinor)}`}
               />

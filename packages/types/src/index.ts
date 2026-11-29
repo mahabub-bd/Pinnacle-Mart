@@ -149,6 +149,7 @@ export interface SiteSettings {
   youtube: string;
   aboutShort: string;
   foundedYear: number;
+  usdToBdtRate: number;
   updatedAt: string;
 }
 

@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { InvoiceStatus } from '@prisma/client';
+import { AccountType, InvoiceStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { computeTotals } from './invoices.service';
+import { computeTotals } from './invoice-calculations';
 
 export interface AccountingSummary {
   /** Total invoiced value of non-cancelled invoices, lifetime. */
   invoicedMinor: number;
   collectedMinor: number;
+  cashBalanceMinor: number;
   outstandingMinor: number;
   overdueMinor: number;
   overdueCount: number;
@@ -22,7 +23,7 @@ export class AccountingService {
   constructor(private readonly prisma: PrismaService) {}
 
   async summary(): Promise<AccountingSummary> {
-    const [payments, expenses, invoices] = await Promise.all([
+    const [payments, expenses, invoices, paymentAccounts] = await Promise.all([
       this.prisma.payment.findMany({ select: { amountMinor: true, paidAt: true } }),
       this.prisma.expense.findMany({ select: { amountMinor: true, spentAt: true, category: true } }),
       this.prisma.invoice.findMany({
@@ -36,10 +37,20 @@ export class AccountingService {
           payments: { select: { amountMinor: true } },
         },
       }),
+      this.prisma.chartAccount.findMany({
+        where: { type: AccountType.ASSET, isPaymentAccount: true },
+        select: { id: true },
+      }),
     ]);
+    const cashTotals = await this.prisma.journalLine.aggregate({
+      where: { accountId: { in: paymentAccounts.map((account) => account.id) } },
+      _sum: { debitMinor: true, creditMinor: true },
+    });
 
     const collected = payments.reduce((sum, p) => sum + p.amountMinor, 0);
     const expensesTotal = expenses.reduce((sum, e) => sum + e.amountMinor, 0);
+    const cashBalance =
+      (cashTotals._sum.debitMinor ?? 0) - (cashTotals._sum.creditMinor ?? 0);
 
     let invoiced = 0;
     let outstanding = 0;
@@ -48,6 +59,7 @@ export class AccountingService {
     const now = Date.now();
     for (const invoice of invoices) {
       const { total } = computeTotals(invoice, invoice.items);
+      invoiced += total;
       const paid = invoice.payments.reduce((sum, p) => sum + p.amountMinor, 0);
       const due = Math.max(total - paid, 0);
       outstanding += due;
@@ -63,6 +75,7 @@ export class AccountingService {
     return {
       invoicedMinor: invoiced,
       collectedMinor: collected,
+      cashBalanceMinor: cashBalance,
       outstandingMinor: outstanding,
       overdueMinor,
       overdueCount,

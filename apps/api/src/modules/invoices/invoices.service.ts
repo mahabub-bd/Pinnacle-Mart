@@ -1,24 +1,13 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, InvoiceStatus } from '@prisma/client';
+import { AccountType, ExpenseCategory, InvoiceStatus, JournalSourceType, PaymentMethod, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateExpenseDto, CreateInvoiceDto, CreatePaymentDto, UpdateExpenseDto, UpdateInvoiceDto, UpdateCatalogItemDto, UpsertCatalogItemDto } from './dto';
-
-/** Sums item lines: quantity × unit price, in minor units. */
-function subtotalMinor(items: { quantity: number; unitPriceMinor: number }[]): number {
-  return items.reduce((sum, item) => sum + item.quantity * item.unitPriceMinor, 0);
-}
-
-/** Total = subtotal − discount, plus tax on the discounted subtotal. */
-export function computeTotals(
-  invoice: { taxRate: number; discountMinor: number },
-  items: { quantity: number; unitPriceMinor: number }[],
-) {
-  const subtotal = subtotalMinor(items);
-  const discount = Math.min(invoice.discountMinor, subtotal);
-  const taxable = subtotal - discount;
-  const tax = Math.round((taxable * invoice.taxRate) / 100);
-  return { subtotal, discount, tax, total: taxable + tax };
-}
+import { computeTotals } from './invoice-calculations';
+import {
+  DEFAULT_EXPENSE_ACCOUNT_ID,
+  DEFAULT_PAYMENT_ACCOUNT_ID,
+  JournalPostingService,
+} from './journal-posting.service';
 
 const invoiceInclude = {
   items: { orderBy: { order: 'asc' } },
@@ -49,7 +38,10 @@ export function withTotals(invoice: InvoiceWithRelations) {
 
 @Injectable()
 export class InvoicesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly journal: JournalPostingService,
+  ) {}
 
   findAll() {
     return this.prisma.invoice
@@ -68,44 +60,84 @@ export class InvoicesService {
 
     const number = await this.nextNumber(dto.issueDate ? new Date(dto.issueDate) : new Date());
 
-    const invoice = await this.prisma.invoice.create({
-      data: {
-        number,
-        clientName: dto.clientName.trim(),
-        clientEmail: dto.clientEmail?.trim() || null,
-        clientPhone: dto.clientPhone?.trim() || null,
-        clientAddress: dto.clientAddress?.trim() || null,
-        status: dto.status ?? 'DRAFT',
-        issueDate: new Date(dto.issueDate),
-        dueDate: new Date(dto.dueDate),
-        taxRate: dto.taxRate ?? 0,
-        discountMinor: dto.discountMinor ?? 0,
-        notes: dto.notes?.trim() || null,
-        items: {
-          create: dto.items.map((item, index) => ({
-            catalogItemId: item.catalogItemId ?? null,
-            description: item.description.trim(),
-            quantity: item.quantity,
-            unitPriceMinor: item.unitPriceMinor,
-            order: index,
-          })),
+    const invoice = await this.prisma.$transaction(async (tx) => {
+      const revenueAccountId = dto.revenueAccountId ?? 'account_4000';
+      const discountAccountId = dto.discountAccountId ?? 'account_4090';
+      await this.assertAccount(tx, revenueAccountId, AccountType.REVENUE);
+      await this.assertAccount(tx, discountAccountId, AccountType.REVENUE);
+      if ((dto.discountMinor ?? 0) > 0 && revenueAccountId === discountAccountId) {
+        throw new BadRequestException('Choose a separate account for invoice discounts.');
+      }
+      const created = await tx.invoice.create({
+        data: {
+          number,
+          clientName: dto.clientName.trim(),
+          clientEmail: dto.clientEmail?.trim() || null,
+          clientPhone: dto.clientPhone?.trim() || null,
+          clientAddress: dto.clientAddress?.trim() || null,
+          status: dto.status ?? 'DRAFT',
+          issueDate: new Date(dto.issueDate),
+          dueDate: new Date(dto.dueDate),
+          taxRate: dto.taxRate ?? 0,
+          discountMinor: dto.discountMinor ?? 0,
+          usdToBdtRate: dto.usdToBdtRate ?? 0,
+          notes: dto.notes?.trim() || null,
+          revenueAccountId,
+          discountAccountId,
+          items: {
+            create: dto.items.map((item, index) => ({
+              catalogItemId: item.catalogItemId ?? null,
+              description: item.description.trim(),
+              quantity: item.quantity,
+              unitPriceMinor: item.unitPriceMinor,
+              order: index,
+            })),
+          },
         },
-      },
-      include: invoiceInclude,
+        include: invoiceInclude,
+      });
+      await this.journal.syncInvoice(tx, created);
+      return created;
     });
     return withTotals(invoice);
   }
 
   async update(id: string, dto: UpdateInvoiceDto) {
-    const existing = await this.prisma.invoice.findUnique({ where: { id }, include: { items: true } });
+    const existing = await this.prisma.invoice.findUnique({
+      where: { id },
+      include: { items: true, payments: { select: { amountMinor: true } } },
+    });
     if (!existing) throw new NotFoundException('That invoice no longer exists.');
 
     const items = dto.items ?? existing.items;
     if ('items' in dto && dto.items && !dto.items.length) {
       throw new BadRequestException('An invoice needs at least one line item.');
     }
+    const totalPaid = existing.payments.reduce((sum, payment) => sum + payment.amountMinor, 0);
+    const nextTotal = computeTotals(
+      { taxRate: dto.taxRate ?? existing.taxRate, discountMinor: dto.discountMinor ?? existing.discountMinor },
+      items,
+    ).total;
+    if (nextTotal < totalPaid) {
+      throw new BadRequestException('The invoice total cannot be lower than payments already recorded.');
+    }
+    if (totalPaid > 0 && (dto.status === InvoiceStatus.CANCELLED || dto.status === InvoiceStatus.DRAFT)) {
+      throw new BadRequestException('An invoice with payments cannot be cancelled or returned to draft.');
+    }
 
     const invoice = await this.prisma.$transaction(async (tx) => {
+      const revenueAccountId = dto.revenueAccountId ?? existing.revenueAccountId;
+      const discountAccountId = dto.discountAccountId ?? existing.discountAccountId;
+      const discountMinor = dto.discountMinor ?? existing.discountMinor;
+      if (revenueAccountId !== existing.revenueAccountId) {
+        await this.assertAccount(tx, revenueAccountId, AccountType.REVENUE);
+      }
+      if (discountAccountId !== existing.discountAccountId) {
+        await this.assertAccount(tx, discountAccountId, AccountType.REVENUE);
+      }
+      if (discountMinor > 0 && revenueAccountId === discountAccountId) {
+        throw new BadRequestException('Choose a separate account for invoice discounts.');
+      }
       if (dto.items) {
         await tx.invoiceItem.deleteMany({ where: { invoiceId: id } });
         await tx.invoiceItem.createMany({
@@ -119,7 +151,7 @@ export class InvoicesService {
           })),
         });
       }
-      return tx.invoice.update({
+      const updated = await tx.invoice.update({
         where: { id },
         data: {
           ...(dto.clientName !== undefined ? { clientName: dto.clientName.trim() } : {}),
@@ -131,67 +163,117 @@ export class InvoicesService {
           ...(dto.dueDate !== undefined ? { dueDate: new Date(dto.dueDate) } : {}),
           ...(dto.taxRate !== undefined ? { taxRate: dto.taxRate } : {}),
           ...(dto.discountMinor !== undefined ? { discountMinor: dto.discountMinor } : {}),
+          ...(dto.usdToBdtRate !== undefined ? { usdToBdtRate: dto.usdToBdtRate } : {}),
           ...(dto.notes !== undefined ? { notes: dto.notes?.trim() || null } : {}),
+          ...(dto.revenueAccountId !== undefined ? { revenueAccountId } : {}),
+          ...(dto.discountAccountId !== undefined ? { discountAccountId } : {}),
         },
         include: invoiceInclude,
       });
+      await this.journal.syncInvoice(tx, updated);
+      return updated;
     });
     return withTotals(invoice);
   }
 
   async remove(id: string) {
-    await this.prisma.invoice.delete({ where: { id } });
+    await this.prisma.$transaction(async (tx) => {
+      const payments = await tx.payment.findMany({ where: { invoiceId: id }, select: { id: true } });
+      await tx.journalEntry.deleteMany({
+        where: { sourceType: JournalSourceType.INVOICE, sourceId: id },
+      });
+      if (payments.length > 0) {
+        await tx.journalEntry.deleteMany({
+          where: {
+            sourceType: JournalSourceType.PAYMENT,
+            sourceId: { in: payments.map((payment) => payment.id) },
+          },
+        });
+      }
+      await tx.invoice.delete({ where: { id } });
+    });
     return { id, deleted: true };
   }
 
   /** Records a payment, then re-derives the invoice status from what's paid. */
   async addPayment(invoiceId: string, dto: CreatePaymentDto) {
-    const invoice = await this.findOne(invoiceId);
-    if (invoice.status === InvoiceStatus.CANCELLED) {
-      throw new BadRequestException('Cancelled invoices cannot take payments.');
-    }
-    if (dto.amountMinor > invoice.dueMinor) {
-      throw new BadRequestException('Payment exceeds the amount still due on this invoice.');
-    }
+    const invoice = await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.invoice.findUnique({ where: { id: invoiceId }, include: invoiceInclude });
+      if (!existing) throw new NotFoundException('That invoice no longer exists.');
+      const current = withTotals(existing);
+      if (current.status === InvoiceStatus.CANCELLED) {
+        throw new BadRequestException('Cancelled invoices cannot take payments.');
+      }
+      if (dto.amountMinor > current.dueMinor) {
+        throw new BadRequestException('Payment exceeds the amount still due on this invoice.');
+      }
+      const method = dto.method ?? PaymentMethod.BANK_TRANSFER;
+      const accountId = dto.paymentAccountId ?? DEFAULT_PAYMENT_ACCOUNT_ID[method];
+      await this.assertAccount(tx, accountId, AccountType.ASSET, true);
 
-    await this.prisma.payment.create({
-      data: {
-        invoiceId,
-        amountMinor: dto.amountMinor,
-        method: dto.method ?? 'BANK_TRANSFER',
-        reference: dto.reference?.trim() || null,
-        note: dto.note?.trim() || null,
-        ...(dto.paidAt ? { paidAt: new Date(dto.paidAt) } : {}),
-      },
+      const payment = await tx.payment.create({
+        data: {
+          invoiceId,
+          amountMinor: dto.amountMinor,
+          method,
+          paymentAccountId: accountId,
+          reference: dto.reference?.trim() || null,
+          note: dto.note?.trim() || null,
+          ...(dto.paidAt ? { paidAt: new Date(dto.paidAt) } : {}),
+        },
+      });
+
+      const paidMinor = current.paidMinor + payment.amountMinor;
+      const status =
+        paidMinor >= current.totalMinor
+          ? InvoiceStatus.PAID
+          : paidMinor > 0
+            ? InvoiceStatus.PARTIALLY_PAID
+            : current.status === InvoiceStatus.DRAFT
+              ? InvoiceStatus.SENT
+              : current.status;
+      const updated = await tx.invoice.update({
+        where: { id: invoiceId },
+        data: { status },
+        include: invoiceInclude,
+      });
+      await this.journal.syncInvoice(tx, updated);
+      await this.journal.syncPayment(tx, {
+        ...payment,
+        invoiceNumber: existing.number,
+      });
+      return updated;
     });
-
-    const fresh = await this.findOne(invoiceId);
-    const status =
-      fresh.dueMinor === 0
-        ? InvoiceStatus.PAID
-        : fresh.paidMinor > 0
-          ? InvoiceStatus.PARTIALLY_PAID
-          : fresh.status === InvoiceStatus.DRAFT
-            ? InvoiceStatus.SENT
-            : fresh.status;
-    await this.prisma.invoice.update({ where: { id: invoiceId }, data: { status } });
-    return this.findOne(invoiceId);
+    return withTotals(invoice);
   }
 
   async removePayment(invoiceId: string, paymentId: string) {
-    const payment = await this.prisma.payment.findFirst({ where: { id: paymentId, invoiceId } });
-    if (!payment) throw new NotFoundException('That payment no longer exists.');
-    await this.prisma.payment.delete({ where: { id: paymentId } });
+    const invoice = await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.invoice.findUnique({ where: { id: invoiceId }, include: invoiceInclude });
+      if (!existing) throw new NotFoundException('That invoice no longer exists.');
+      if (!existing.payments.some((payment) => payment.id === paymentId)) {
+        throw new NotFoundException('That payment no longer exists.');
+      }
 
-    const fresh = await this.findOne(invoiceId);
-    const status =
-      fresh.paidMinor === 0
-        ? InvoiceStatus.SENT
-        : fresh.dueMinor > 0
-          ? InvoiceStatus.PARTIALLY_PAID
-          : InvoiceStatus.PAID;
-    await this.prisma.invoice.update({ where: { id: invoiceId }, data: { status } });
-    return this.findOne(invoiceId);
+      await this.journal.removeSource(tx, JournalSourceType.PAYMENT, paymentId);
+      await tx.payment.delete({ where: { id: paymentId } });
+      const fresh = tx.invoice.findUniqueOrThrow({ where: { id: invoiceId }, include: invoiceInclude });
+      const current = withTotals(await fresh);
+      const status =
+        current.paidMinor === 0
+          ? InvoiceStatus.SENT
+          : current.dueMinor > 0
+            ? InvoiceStatus.PARTIALLY_PAID
+            : InvoiceStatus.PAID;
+      const updated = await tx.invoice.update({
+        where: { id: invoiceId },
+        data: { status },
+        include: invoiceInclude,
+      });
+      await this.journal.syncInvoice(tx, updated);
+      return updated;
+    });
+    return withTotals(invoice);
   }
 
   /** INV-2026-0001 — sequential per calendar year, computed in a transaction. */
@@ -207,46 +289,140 @@ export class InvoicesService {
       return `INV-${year}-${String(lastSeq + 1).padStart(4, '0')}`;
     });
   }
+
+  private async assertAccount(
+    tx: Prisma.TransactionClient,
+    id: string,
+    type: AccountType,
+    paymentAccount = false,
+  ): Promise<void> {
+    const account = await tx.chartAccount.findUnique({ where: { id } });
+    if (!account?.active || account.type !== type || (paymentAccount && !account.isPaymentAccount)) {
+      throw new BadRequestException(
+        paymentAccount
+          ? 'Choose an active cash or bank account for this payment.'
+          : 'Choose an active account of the required type.',
+      );
+    }
+  }
 }
 
 @Injectable()
 export class ExpensesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly journal: JournalPostingService,
+  ) {}
 
   findAll() {
-    return this.prisma.expense.findMany({ orderBy: { spentAt: 'desc' } });
+    return this.prisma.expense.findMany({
+      include: {
+        expenseAccount: { select: { id: true, code: true, name: true, active: true } },
+        paymentAccount: { select: { id: true, code: true, name: true, active: true } },
+      },
+      orderBy: { spentAt: 'desc' },
+    });
   }
 
-  create(dto: CreateExpenseDto) {
-    return this.prisma.expense.create({
-      data: {
-        description: dto.description.trim(),
-        category: dto.category ?? 'OTHER',
-        vendor: dto.vendor?.trim() || null,
-        amountMinor: dto.amountMinor,
-        ...(dto.spentAt ? { spentAt: new Date(dto.spentAt) } : {}),
-      },
+  async create(dto: CreateExpenseDto) {
+    const category = dto.category ?? ExpenseCategory.OTHER;
+    const expenseAccountId = dto.expenseAccountId ?? DEFAULT_EXPENSE_ACCOUNT_ID[category];
+    const paymentAccountId = dto.paymentAccountId ?? 'account_1010';
+    const currency = dto.currency ?? 'BDT';
+    return this.prisma.$transaction(async (tx) => {
+      await this.assertPaymentAccount(tx, paymentAccountId);
+      await this.assertExpenseAccount(tx, expenseAccountId);
+      const usdToBdtRate = currency === 'USD' ? await this.currentUsdToBdtRate(tx) : 0;
+      const amountMinor = currency === 'USD' ? Math.round(dto.amountMinor * usdToBdtRate) : dto.amountMinor;
+      const expense = await tx.expense.create({
+        data: {
+          description: dto.description.trim(),
+          category,
+          vendor: dto.vendor?.trim() || null,
+          amountMinor,
+          currency,
+          sourceAmountMinor: dto.amountMinor,
+          usdToBdtRate,
+          expenseAccountId,
+          paymentAccountId,
+          ...(dto.spentAt ? { spentAt: new Date(dto.spentAt) } : {}),
+        },
+      });
+      await this.journal.syncExpense(tx, expense);
+      return expense;
     });
   }
 
   async update(id: string, dto: UpdateExpenseDto) {
-    const existing = await this.prisma.expense.findUnique({ where: { id } });
-    if (!existing) throw new NotFoundException('That expense no longer exists.');
-    return this.prisma.expense.update({
-      where: { id },
-      data: {
-        ...(dto.description !== undefined ? { description: dto.description.trim() } : {}),
-        ...(dto.category !== undefined ? { category: dto.category } : {}),
-        ...(dto.vendor !== undefined ? { vendor: dto.vendor?.trim() || null } : {}),
-        ...(dto.amountMinor !== undefined ? { amountMinor: dto.amountMinor } : {}),
-        ...(dto.spentAt !== undefined ? { spentAt: new Date(dto.spentAt) } : {}),
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.expense.findUnique({ where: { id } });
+      if (!existing) throw new NotFoundException('That expense no longer exists.');
+      const category = dto.category ?? existing.category;
+      const paymentAccountId = dto.paymentAccountId ?? existing.paymentAccountId;
+      const expenseAccountId =
+        dto.expenseAccountId ??
+        (dto.category !== undefined ? DEFAULT_EXPENSE_ACCOUNT_ID[category] : existing.expenseAccountId);
+      if (paymentAccountId !== existing.paymentAccountId) {
+        await this.assertPaymentAccount(tx, paymentAccountId);
+      }
+      if (expenseAccountId !== existing.expenseAccountId) {
+        await this.assertExpenseAccount(tx, expenseAccountId);
+      }
+      const currency = dto.currency ?? existing.currency;
+      const reprice = dto.amountMinor !== undefined || dto.currency !== undefined;
+      let amountMinor = existing.amountMinor;
+      let sourceAmountMinor = existing.sourceAmountMinor;
+      let usdToBdtRate = existing.usdToBdtRate;
+      if (reprice) {
+        sourceAmountMinor = dto.amountMinor ?? existing.sourceAmountMinor ?? existing.amountMinor;
+        usdToBdtRate = currency === 'USD' ? await this.currentUsdToBdtRate(tx) : 0;
+        amountMinor = currency === 'USD' ? Math.round(sourceAmountMinor * usdToBdtRate) : sourceAmountMinor;
+      }
+      const expense = await tx.expense.update({
+        where: { id },
+        data: {
+          ...(dto.description !== undefined ? { description: dto.description.trim() } : {}),
+          ...(dto.category !== undefined ? { category } : {}),
+          ...(dto.vendor !== undefined ? { vendor: dto.vendor?.trim() || null } : {}),
+          ...(reprice ? { amountMinor, currency, sourceAmountMinor, usdToBdtRate } : {}),
+          expenseAccountId,
+          paymentAccountId,
+          ...(dto.spentAt !== undefined ? { spentAt: new Date(dto.spentAt) } : {}),
+        },
+      });
+      await this.journal.syncExpense(tx, expense);
+      return expense;
     });
   }
 
   async remove(id: string) {
-    await this.prisma.expense.delete({ where: { id } });
+    await this.prisma.$transaction(async (tx) => {
+      await this.journal.removeSource(tx, JournalSourceType.EXPENSE, id);
+      await tx.expense.delete({ where: { id } });
+    });
     return { id, deleted: true };
+  }
+
+  private async assertPaymentAccount(tx: Prisma.TransactionClient, id: string): Promise<void> {
+    const account = await tx.chartAccount.findUnique({ where: { id } });
+    if (!account?.active || !account.isPaymentAccount || account.type !== AccountType.ASSET) {
+      throw new BadRequestException('Choose an active cash or bank account for this expense.');
+    }
+  }
+
+  private async assertExpenseAccount(tx: Prisma.TransactionClient, id: string): Promise<void> {
+    const account = await tx.chartAccount.findUnique({ where: { id } });
+    if (!account?.active || account.type !== AccountType.EXPENSE) {
+      throw new BadRequestException('Choose an active expense account.');
+    }
+  }
+
+  private async currentUsdToBdtRate(tx: Prisma.TransactionClient): Promise<number> {
+    const settings = await tx.siteSetting.findUnique({ where: { id: 1 }, select: { usdToBdtRate: true } });
+    if (!settings || settings.usdToBdtRate <= 0) {
+      throw new BadRequestException('Set the USD to BDT rate in Site settings before recording a USD expense.');
+    }
+    return settings.usdToBdtRate;
   }
 }
 
@@ -294,6 +470,7 @@ export class CatalogService {
       category: dto.category?.trim() || null,
       unit: dto.unit?.trim() || null,
       salePriceMinor: dto.salePriceMinor,
+      currency: dto.currency ?? 'BDT',
       purchasePriceMinor: dto.purchasePriceMinor ?? 0,
       notes: dto.notes?.trim() || null,
       active: dto.active ?? true,

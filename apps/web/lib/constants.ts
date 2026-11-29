@@ -1,8 +1,8 @@
 export const BUDGET_OPTIONS = [
-  'Under ৳5k',
-  '৳5k – ৳15k',
-  '৳15k – ৳40k',
-  '৳40k – ৳100k',
-  'Above ৳100k',
+  'Under BDT 5k',
+  'BDT 5k – BDT 15k',
+  'BDT 15k – BDT 40k',
+  'BDT 40k – BDT 100k',
+  'Above BDT 100k',
   'Not sure yet',
 ];

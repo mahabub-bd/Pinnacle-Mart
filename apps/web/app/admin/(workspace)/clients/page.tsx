@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { formatDate } from '@/lib/format';
 import { Cell, PublishBadge } from '@/components/admin/bits';
 import { ResourceManager } from '@/components/admin/resource-manager';
@@ -14,7 +15,7 @@ export default function AdminClientsPage() {
       createLabel="Add client"
       emptyTitle="No clients yet."
       emptyCopy="Add the companies you build for; they appear on the home and about pages."
-      searchKeys={['name', 'sector', 'note']}
+      searchKeys={['name', 'sector', 'note', 'email', 'phone', 'address']}
       wide
       defaults={{
         name: '',
@@ -29,7 +30,26 @@ export default function AdminClientsPage() {
         {
           key: 'name',
           label: 'Client',
-          render: (row) => <Cell title={row.name} sub={row.sector} />,
+          render: (row) => (
+            <Cell
+              title={
+                <Link href={`/admin/clients/${row.id}`} className="text-link">
+                  {row.name}
+                </Link>
+              }
+              sub={row.sector}
+            />
+          ),
+        },
+        {
+          key: 'email',
+          label: 'Email',
+          render: (row) => row.email ? <a href={`mailto:${row.email}`}>{row.email}</a> : '—',
+        },
+        {
+          key: 'phone',
+          label: 'Phone',
+          render: (row) => row.phone ? <a href={`tel:${row.phone}`}>{row.phone}</a> : '—',
         },
         {
           key: 'linkUrl',
@@ -85,6 +105,25 @@ export default function AdminClientsPage() {
           rows: 3,
           full: true,
           help: 'One sentence, shown under the client name.',
+        },
+        {
+          name: 'email',
+          label: 'Email',
+          type: 'email',
+          placeholder: 'billing@example.com',
+        },
+        {
+          name: 'phone',
+          label: 'Phone number',
+          type: 'text',
+          placeholder: '+880 1700-000000',
+        },
+        {
+          name: 'address',
+          label: 'Address',
+          type: 'textarea',
+          rows: 2,
+          full: true,
         },
         {
           name: 'linkUrl',

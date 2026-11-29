@@ -1,16 +1,16 @@
 'use client';
 
+import { initials } from '@/lib/format';
+import type { SessionUser } from '@pinnacle/types';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import type { SessionUser } from '@pinnacle/types';
-import { initials } from '@/lib/format';
 import {
   Building,
   ChevronDown,
-  Database,
   Close,
   Dashboard,
+  Database,
   External,
   FileText,
   Folder,
@@ -38,6 +38,7 @@ const nav = [
   { href: '/admin/invoices', label: 'Invoices', icon: FileText },
   { href: '/admin/expenses', label: 'Expenses', icon: Wallet },
   { href: '/admin/accounting', label: 'Accounting', icon: Dashboard },
+  { href: '/admin/accounts', label: 'Chart of accounts', icon: Database },
   { href: '/admin/ledgers', label: 'Ledgers', icon: Database },
   { href: '/admin/catalog', label: 'Catalog', icon: Layers },
 ];
@@ -54,6 +55,7 @@ const sectionLabels: Record<string, string> = {
   invoices: 'Invoices',
   expenses: 'Expenses',
   accounting: 'Accounting',
+  accounts: 'Chart of accounts',
   ledgers: 'Ledgers',
   catalog: 'Catalog',
   settings: 'Site settings',
@@ -120,13 +122,13 @@ export function AdminShell({
       {open ? (
         <button
           type="button"
-          className="fixed inset-0 z-[65] border-0 bg-overlay min-[960px]:hidden"
+          className="fixed inset-0 z-65 border-0 bg-overlay min-[960px]:hidden"
           aria-label="Close navigation"
           onClick={() => setOpen(false)}
         />
       ) : null}
 
-      <aside className={`fixed inset-y-0 left-0 z-[70] flex w-64 flex-col gap-1 overflow-y-auto border-r border-deep-line bg-deep px-[0.85rem] pb-4 pt-[1.1rem] text-deep-fg transition-transform duration-[240ms] ease-[var(--ease)] [scrollbar-width:thin] ${open ? 'translate-x-0' : '-translate-x-full'} min-[960px]:sticky min-[960px]:top-0 min-[960px]:h-dvh min-[960px]:translate-x-0`} aria-label="Admin navigation">
+      <aside className={`admin-sidebar fixed inset-y-0 left-0 z-70 flex w-64 flex-col gap-1 overflow-y-auto border-r border-deep-line bg-deep px-[0.85rem] pb-4 pt-[1.1rem] text-deep-fg transition-transform duration-240 ease-(--ease) ${open ? 'translate-x-0' : '-translate-x-full'} min-[960px]:sticky min-[960px]:top-0 min-[960px]:h-dvh min-[960px]:translate-x-0`} aria-label="Admin navigation">
         <Link href="/admin" className="mb-3 flex items-center gap-2.5 border-b border-deep-line px-1.5 pb-4 pt-1">
           <BrandLockup onDark height={30} />
         </Link>
@@ -141,7 +143,7 @@ export function AdminShell({
                 href={item.href}
                 className={`relative flex items-center gap-2.5 rounded-[3px] px-2 py-2 text-sm text-deep-fg-2 transition-colors hover:bg-white/5 hover:text-deep-fg ${
                   isActive(item)
-                    ? "bg-white/[0.07] text-white before:absolute before:-left-[0.85rem] before:top-1/2 before:h-[1.1rem] before:w-0.5 before:-translate-y-1/2 before:bg-accent-bright before:content-['']"
+                    ? "bg-white/[0.07] text-white before:absolute before:left-[-0.85rem] before:top-1/2 before:h-[1.1rem] before:w-0.5 before:-translate-y-1/2 before:bg-accent-bright before:content-['']"
                     : ''
                 }`}
                 aria-current={isActive(item) ? 'page' : undefined}
@@ -173,12 +175,12 @@ export function AdminShell({
           <div className="relative" ref={userMenuRef}>
             <button
               type="button"
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-[3px] border-0 bg-none p-1 pb-3 text-left transition-colors hover:bg-white/[0.06] aria-expanded:bg-white/[0.06]"
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-[3px] border-0 bg-none p-1 pb-3 text-left transition-colors hover:bg-white/6 aria-expanded:bg-white/6"
               aria-haspopup="menu"
               aria-expanded={userMenuOpen}
               onClick={() => setUserMenuOpen((value) => !value)}
             >
-              <span className="grid h-8 w-8 flex-none place-items-center rounded-full border border-deep-line bg-white/[0.06] font-mono text-[10px] tracking-[0.06em] text-accent-bright" aria-hidden="true">
+              <span className="grid h-8 w-8 flex-none place-items-center rounded-full border border-deep-line bg-white/6 font-mono text-[10px] tracking-[0.06em] text-accent-bright" aria-hidden="true">
                 {initials(user.name)}
               </span>
               <span className="min-w-0 flex-1">
@@ -188,11 +190,11 @@ export function AdminShell({
               <ChevronDown size={14} className={`flex-none text-deep-fg-2 transition-transform ${userMenuOpen ? "rotate-180" : ""}`} />
             </button>
             {userMenuOpen ? (
-              <div className="absolute inset-x-0 bottom-[calc(100%+0.25rem)] z-[2] rounded border border-deep-line bg-deep p-1 shadow-[0_10px_30px_rgba(0,0,0,0.28)]" id="admin-user-menu" role="menu">
+              <div className="absolute inset-x-0 bottom-[calc(100%+0.25rem)] z-2 rounded border border-deep-line bg-deep p-1 shadow-[0_10px_30px_rgba(0,0,0,0.28)]" id="admin-user-menu" role="menu">
                 <button
                   type="button"
                   role="menuitem"
-                  className="flex w-full cursor-pointer items-center gap-2 rounded-[3px] border-0 bg-none p-2 text-left text-[13px] text-deep-fg-2 transition-colors hover:bg-white/[0.06] hover:text-deep-fg disabled:cursor-wait disabled:opacity-65 [&_svg]:h-4 [&_svg]:w-4"
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-[3px] border-0 bg-none p-2 text-left text-[13px] text-deep-fg-2 transition-colors hover:bg-white/6 hover:text-deep-fg disabled:cursor-wait disabled:opacity-65 [&_svg]:h-4 [&_svg]:w-4"
                   onClick={signOut}
                   disabled={signingOut}
                 >

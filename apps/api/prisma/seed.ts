@@ -6,8 +6,8 @@
  * team, testimonials, sample enquiries and site settings. Existing rows are
  * matched by slug/email, so re-running is safe.
  */
-import { PrismaClient, Role, InquiryStatus } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { InquiryStatus, PrismaClient, Role } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { applyDatabaseUrl } from '../src/env/database-url';
 
@@ -66,7 +66,7 @@ async function main() {
         'Deployment runbooks you can operate yourself',
       ],
       engagement: '6–16 weeks',
-      startingAt: 'From ৳6,500',
+      startingAt: 'From BDT 6,500',
       order: 1,
     },
     {
@@ -83,7 +83,7 @@ async function main() {
         'Admin panel included',
       ],
       engagement: '8–20 weeks',
-      startingAt: 'From ৳9,000',
+      startingAt: 'From BDT 9,000',
       order: 2,
     },
     {
@@ -100,7 +100,7 @@ async function main() {
         'Contract tests between systems',
       ],
       engagement: '3–10 weeks',
-      startingAt: 'From ৳4,000',
+      startingAt: 'From BDT 4,000',
       order: 3,
     },
     {
@@ -117,7 +117,7 @@ async function main() {
         'Uptime and error monitoring',
       ],
       engagement: 'Ongoing retainer',
-      startingAt: 'From ৳1,200 / month',
+      startingAt: 'From BDT 1,200 / month',
       order: 4,
     },
     {
@@ -134,7 +134,7 @@ async function main() {
         'Definitions documented, not folklore',
       ],
       engagement: '4–12 weeks',
-      startingAt: 'From ৳5,000',
+      startingAt: 'From BDT 5,000',
       order: 5,
     },
     {
@@ -848,7 +848,7 @@ Question nine changes the architecture more often than the other eight combined.
         company: 'Bluefin Foods',
         phone: '+880 1811-223344',
         service: 'Custom software',
-        budget: '৳15k – ৳40k',
+        budget: 'BDT 15k – BDT 40k',
         message:
           'We distribute frozen food to about 300 outlets and track orders in WhatsApp plus a ledger. We need a proper order and delivery system before Ramadan.',
         status: InquiryStatus.NEW,
@@ -860,7 +860,7 @@ Question nine changes the architecture more often than the other eight combined.
         company: 'Studio Forma',
         phone: '+880 1712-998877',
         service: 'Web platforms',
-        budget: '৳5k – ৳15k',
+        budget: 'BDT 5k – BDT 15k',
         message:
           'Our architecture studio needs a portfolio site with a project admin panel, so the team can publish without emailing a developer. Dark and light mode both.',
         status: InquiryStatus.NEW,
@@ -872,7 +872,7 @@ Question nine changes the architecture more often than the other eight combined.
         company: 'Meridian Pay',
         phone: '+234 803 555 1212',
         service: 'Systems integration',
-        budget: '৳40k – ৳100k',
+        budget: 'BDT 40k – BDT 100k',
         message:
           'We are launching in Bangladesh and need a local payment and reconciliation layer. Six corridors, partner files, and a compliance team that wants evidence attached to each case.',
         status: InquiryStatus.QUALIFIED,
@@ -884,7 +884,7 @@ Question nine changes the architecture more often than the other eight combined.
         company: 'CarePoint Diagnostics',
         phone: '+880 1911-445566',
         service: 'Custom software',
-        budget: '৳15k – ৳40k',
+        budget: 'BDT 15k – BDT 40k',
         message:
           'We want to extend our results portal with appointment scheduling and a doctor referral view. Current system was built in 2021 and works well, we just need the next phase.',
         status: InquiryStatus.QUALIFIED,
@@ -896,7 +896,7 @@ Question nine changes the architecture more often than the other eight combined.
         company: 'Northline Group',
         phone: '+65 8123 4455',
         service: 'Cloud & reliability',
-        budget: 'Above ৳100k',
+        budget: 'Above BDT 100k',
         message:
           'Group-level request: three operating companies, three deployment setups. We want one CI/CD standard and a shared monitoring baseline, starting with the cold chain business.',
         status: InquiryStatus.CONTACTED,
@@ -908,7 +908,7 @@ Question nine changes the architecture more often than the other eight combined.
         company: 'Nobord Distributors',
         phone: '+98 912 345 6789',
         service: 'Data & reporting',
-        budget: '৳5k – ৳15k',
+        budget: 'BDT 5k – BDT 15k',
         message:
           'Sales and stock figures come from four branches and never agree. We need one dashboard the board will trust, and the definitions written down.',
         status: InquiryStatus.CONTACTED,
@@ -920,7 +920,7 @@ Question nine changes the architecture more often than the other eight combined.
         company: 'Shohoz Logistics',
         phone: '+880 1611-778899',
         service: 'Web platforms',
-        budget: '৳15k – ৳40k',
+        budget: 'BDT 15k – BDT 40k',
         message:
           'Customer tracking portal for parcel delivery, integrated with our existing fleet system. Needs to work on cheap Android phones and intermittent connectivity.',
         status: InquiryStatus.WON,
@@ -932,7 +932,7 @@ Question nine changes the architecture more often than the other eight combined.
         company: 'Whitfield Associates',
         phone: '+44 7700 900123',
         service: 'Custom software',
-        budget: 'Under ৳5k',
+        budget: 'Under BDT 5k',
         message:
           'Small internal case management tool for a five-person consultancy. Probably too small for you, but worth asking.',
         status: InquiryStatus.LOST,

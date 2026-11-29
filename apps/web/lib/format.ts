@@ -25,7 +25,8 @@ export function formatRelative(value: string): string {
   return formatDate(value);
 }
 
-export function initials(name: string): string {  return name
+export function initials(name: string): string {
+  return name
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
@@ -88,10 +89,19 @@ export function excerpt(text: string, max = 160): string {
   return `${clean.slice(0, max).replace(/[,;:.\s]+\S*$/, '')}…`;
 }
 
-/** Formats integer minor units (poisha) as BDT, e.g. 12500000 -> "৳1,25,000.00". */
-export function formatTaka(minor: number): string {
+function formatBdtAmount(minor: number): string {
   const taka = minor / 100;
-  return `৳${taka.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return taka.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/** Formats integer minor units (poisha) with the taka symbol. */
+export function formatTaka(minor: number): string {
+  return `BDT ${formatBdtAmount(minor)}`;
+}
+
+/** Formats integer minor units (poisha) with the BDT currency code. */
+export function formatBdt(minor: number): string {
+  return `BDT ${formatBdtAmount(minor)}`;
 }
 
 /** Parses a taka string ("125000", "125000.50") into integer poisha, or null. */

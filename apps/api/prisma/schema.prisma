@@ -155,6 +155,7 @@ model SiteSetting {
   youtube     String   @default("https://www.youtube.com/@pinnaclemart")
   aboutShort  String   @db.Text @default("")
   foundedYear Int      @default(2016)
+  usdToBdtRate Float   @default(0)
   updatedAt   DateTime @updatedAt
 }
 
@@ -163,6 +164,9 @@ model Client {
   name      String
   sector    String
   note      String   @db.Text
+  email     String?
+  phone     String?
+  address   String?  @db.Text
   linkUrl   String?
   logoUrl   String?
   order     Int      @default(0)
@@ -200,7 +204,76 @@ enum ExpenseCategory {
   INFRASTRUCTURE
   OFFICE
   TRAVEL
+  DOMAIN_PURCHASE
+  DOMAIN_RENEWAL
+  VPS_SERVER_CHARGE
+  EMAIL_SUBSCRIPTION_CHARGE
+  BULK_SMS_PURCHASE
+  PRODUCT_PURCHASE
   OTHER
+}
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+enum JournalSourceType {
+  INVOICE
+  PAYMENT
+  EXPENSE
+  TRANSFER
+  OPENING_BALANCE
+}
+
+model ChartAccount {
+  id               String        @id @default(cuid())
+  code             String        @unique
+  name             String
+  type             AccountType
+  active           Boolean       @default(true)
+  isSystem         Boolean       @default(false)
+  isPaymentAccount Boolean       @default(false)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  journalLines     JournalLine[]
+  invoiceRevenueEntries Invoice[] @relation("InvoiceRevenueAccount")
+  invoiceDiscountEntries Invoice[] @relation("InvoiceDiscountAccount")
+  paymentDeposits  Payment[]     @relation("PaymentDepositAccount")
+  expenseAccounts  Expense[]     @relation("ExpenseExpenseAccount")
+  expensePaymentAccounts Expense[] @relation("ExpensePaymentAccount")
+
+  @@index([type, active])
+  @@index([isPaymentAccount, active])
+}
+
+model JournalEntry {
+  id          String            @id @default(cuid())
+  sourceType  JournalSourceType
+  sourceId    String
+  entryDate   DateTime
+  description String
+  createdAt   DateTime          @default(now())
+  lines       JournalLine[]
+
+  @@unique([sourceType, sourceId])
+  @@index([entryDate])
+}
+
+model JournalLine {
+  id             String       @id @default(cuid())
+  journalEntryId String
+  journalEntry   JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+  accountId      String
+  account        ChartAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  debitMinor     Int          @default(0)
+  creditMinor    Int          @default(0)
+
+  @@index([journalEntryId])
+  @@index([accountId])
 }
 
 model Invoice {
@@ -215,7 +288,12 @@ model Invoice {
   dueDate       DateTime
   taxRate       Int           @default(0) // percent, 0–100 (VAT)
   discountMinor Int           @default(0)
+  usdToBdtRate  Float         @default(0)
   notes         String?       @db.Text
+  revenueAccountId String      @default("account_4000")
+  revenueAccount   ChartAccount @relation("InvoiceRevenueAccount", fields: [revenueAccountId], references: [id], onDelete: Restrict)
+  discountAccountId String      @default("account_4090")
+  discountAccount   ChartAccount @relation("InvoiceDiscountAccount", fields: [discountAccountId], references: [id], onDelete: Restrict)
   items         InvoiceItem[]
   payments      Payment[]
   createdAt     DateTime      @default(now())
@@ -223,6 +301,8 @@ model Invoice {
 
   @@index([status, issueDate])
   @@index([dueDate])
+  @@index([revenueAccountId])
+  @@index([discountAccountId])
 }
 
 model InvoiceItem {
@@ -247,10 +327,13 @@ model Payment {
   method      PaymentMethod @default(BANK_TRANSFER)
   reference   String?
   note        String?       @db.Text
+  paymentAccountId String       @default("account_1010")
+  paymentAccount   ChartAccount @relation("PaymentDepositAccount", fields: [paymentAccountId], references: [id], onDelete: Restrict)
   paidAt      DateTime      @default(now())
   createdAt   DateTime      @default(now())
 
   @@index([invoiceId, paidAt])
+  @@index([paymentAccountId])
 }
 
 model Expense {
@@ -259,12 +342,21 @@ model Expense {
   description String
   vendor      String?
   amountMinor Int
+  currency    String          @default("BDT")
+  sourceAmountMinor Int       @default(0)
+  usdToBdtRate Float         @default(0)
+  expenseAccountId String       @default("account_5060")
+  expenseAccount   ChartAccount @relation("ExpenseExpenseAccount", fields: [expenseAccountId], references: [id], onDelete: Restrict)
+  paymentAccountId String       @default("account_1010")
+  paymentAccount   ChartAccount @relation("ExpensePaymentAccount", fields: [paymentAccountId], references: [id], onDelete: Restrict)
   spentAt     DateTime        @default(now())
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
 
   @@index([spentAt])
   @@index([category])
+  @@index([expenseAccountId])
+  @@index([paymentAccountId])
 }
 
 enum CatalogKind {
@@ -279,6 +371,7 @@ model CatalogItem {
   category          String?
   unit              String?
   salePriceMinor    Int
+  currency          String      @default("BDT")
   purchasePriceMinor Int       @default(0)
   notes             String?     @db.Text
   active            Boolean     @default(true)

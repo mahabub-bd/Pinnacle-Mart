@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InvoiceStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { computeTotals } from './invoices.service';
+import { computeTotals } from './invoice-calculations';
 
 export interface LedgerEntry {
   date: string;

@@ -32,6 +32,12 @@ export class AdminClientsController {
     return this.clients.findAll();
   }
 
+  @Get(':id')
+  @ApiOperation({ summary: 'Get one client with contact details (admin)' })
+  findOne(@Param('id') id: string) {
+    return this.clients.findOne(id);
+  }
+
   @Post()
   @ApiOperation({ summary: 'Create a client (admin)' })
   create(@Body() dto: CreateClientDto) {

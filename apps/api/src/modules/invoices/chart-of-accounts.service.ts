@@ -1,0 +1,167 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { AccountType, JournalSourceType, Prisma } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
+import { PrismaService } from '../../prisma/prisma.service';
+import { CreateChartAccountDto, CreateFundsTransferDto, CreateOpeningBalanceDto, UpdateChartAccountDto } from './chart-of-accounts.dto';
+
+@Injectable()
+export class ChartOfAccountsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async findAll() {
+    const [accounts, totals] = await Promise.all([
+      this.prisma.chartAccount.findMany({ orderBy: { code: 'asc' } }),
+      this.prisma.journalLine.groupBy({
+        by: ['accountId'],
+        _sum: { debitMinor: true, creditMinor: true },
+      }),
+    ]);
+    const totalsByAccount = new Map(totals.map((row) => [row.accountId, row._sum]));
+
+    return accounts.map((account) => {
+      const amounts = totalsByAccount.get(account.id);
+      const debits = amounts?.debitMinor ?? 0;
+      const credits = amounts?.creditMinor ?? 0;
+      const debitNormal = account.type === AccountType.ASSET || account.type === AccountType.EXPENSE;
+      return {
+        ...account,
+        balanceMinor: debitNormal ? debits - credits : credits - debits,
+      };
+    });
+  }
+
+  paymentAccounts() {
+    return this.accountsOfType(AccountType.ASSET, { isPaymentAccount: true });
+  }
+
+  expenseAccounts() {
+    return this.accountsOfType(AccountType.EXPENSE);
+  }
+
+  revenueAccounts() {
+    return this.accountsOfType(AccountType.REVENUE);
+  }
+
+  discountAccounts() {
+    return this.accountsOfType(AccountType.REVENUE);
+  }
+
+  async createFundsTransfer(dto: CreateFundsTransferDto) {
+    if (dto.fromAccountId === dto.toAccountId) {
+      throw new BadRequestException('Choose two different accounts for the transfer.');
+    }
+    return this.prisma.$transaction(async (tx) => {
+      await this.assertPaymentAccount(tx, dto.fromAccountId);
+      await this.assertPaymentAccount(tx, dto.toAccountId);
+      const totals = await tx.journalLine.aggregate({
+        where: { accountId: dto.fromAccountId },
+        _sum: { debitMinor: true, creditMinor: true },
+      });
+      const availableBalance = (totals._sum.debitMinor ?? 0) - (totals._sum.creditMinor ?? 0);
+      if (dto.amountMinor > availableBalance) {
+        throw new BadRequestException('Transfer amount exceeds the source account balance.');
+      }
+      return tx.journalEntry.create({
+        data: {
+          sourceType: JournalSourceType.TRANSFER,
+          sourceId: randomUUID(),
+          entryDate: new Date(dto.entryDate),
+          description: dto.description?.trim() || 'Cash/bank transfer',
+          lines: {
+            create: [
+              { accountId: dto.toAccountId, debitMinor: dto.amountMinor, creditMinor: 0 },
+              { accountId: dto.fromAccountId, debitMinor: 0, creditMinor: dto.amountMinor },
+            ],
+          },
+        },
+      });
+    });
+  }
+
+  async createOpeningBalance(dto: CreateOpeningBalanceDto) {
+    return this.prisma.$transaction(async (tx) => {
+      await this.assertPaymentAccount(tx, dto.assetAccountId);
+      const equityAccount = await tx.chartAccount.findUnique({ where: { id: dto.equityAccountId } });
+      if (!equityAccount?.active || equityAccount.type !== AccountType.EQUITY) {
+        throw new BadRequestException('Choose an active equity account.');
+      }
+      return tx.journalEntry.create({
+        data: {
+          sourceType: JournalSourceType.OPENING_BALANCE,
+          sourceId: randomUUID(),
+          entryDate: new Date(dto.entryDate),
+          description: dto.description?.trim() || 'Opening balance',
+          lines: {
+            create: [
+              { accountId: dto.assetAccountId, debitMinor: dto.amountMinor, creditMinor: 0 },
+              { accountId: dto.equityAccountId, debitMinor: 0, creditMinor: dto.amountMinor },
+            ],
+          },
+        },
+      });
+    });
+  }
+
+  private accountsOfType(type: AccountType, extraWhere: { isPaymentAccount?: boolean } = {}) {
+    return this.prisma.chartAccount.findMany({
+      where: { active: true, type, ...extraWhere },
+      select: { id: true, code: true, name: true },
+      orderBy: { code: 'asc' },
+    });
+  }
+
+  private async assertPaymentAccount(tx: Prisma.TransactionClient, id: string): Promise<void> {
+    const account = await tx.chartAccount.findUnique({ where: { id } });
+    if (!account?.active || !account.isPaymentAccount || account.type !== AccountType.ASSET) {
+      throw new BadRequestException('Choose an active cash or bank account.');
+    }
+  }
+
+  create(dto: CreateChartAccountDto) {
+    this.validatePaymentAccount(dto.type, dto.isPaymentAccount);
+    return this.prisma.chartAccount.create({
+      data: {
+        code: dto.code.trim(),
+        name: dto.name.trim(),
+        type: dto.type,
+        active: dto.active ?? true,
+        isPaymentAccount: dto.isPaymentAccount ?? false,
+      },
+    });
+  }
+
+  async update(id: string, dto: UpdateChartAccountDto) {
+    const account = await this.prisma.chartAccount.findUnique({
+      where: { id },
+      include: { _count: { select: { journalLines: true } } },
+    });
+    if (!account) throw new NotFoundException('That account no longer exists.');
+    if (account.isSystem) {
+      throw new BadRequestException('System accounts are managed by the accounting system.');
+    }
+
+    const type = dto.type ?? account.type;
+    const isPaymentAccount = dto.isPaymentAccount ?? account.isPaymentAccount;
+    this.validatePaymentAccount(type, isPaymentAccount);
+    if (account._count.journalLines > 0 && type !== account.type) {
+      throw new BadRequestException('An account with posted entries cannot change type.');
+    }
+
+    return this.prisma.chartAccount.update({
+      where: { id },
+      data: {
+        ...(dto.code !== undefined ? { code: dto.code.trim() } : {}),
+        ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
+        ...(dto.type !== undefined ? { type: dto.type } : {}),
+        ...(dto.active !== undefined ? { active: dto.active } : {}),
+        ...(dto.isPaymentAccount !== undefined ? { isPaymentAccount: dto.isPaymentAccount } : {}),
+      },
+    });
+  }
+
+  private validatePaymentAccount(type: AccountType, isPaymentAccount?: boolean): void {
+    if (isPaymentAccount && type !== AccountType.ASSET) {
+      throw new BadRequestException('Only asset accounts can be used to pay expenses.');
+    }
+  }
+}

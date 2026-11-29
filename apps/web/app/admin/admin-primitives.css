@@ -4,6 +4,21 @@
    Tailwind @apply against the brand tokens bridged in globals.css. */
 
 @layer components {
+  .admin-sidebar {
+    scrollbar-color: color-mix(in srgb, var(--deep-fg) 24%, var(--deep)) var(--deep);
+    scrollbar-width: thin;
+  }
+  .admin-sidebar::-webkit-scrollbar {
+    width: 6px;
+  }
+  .admin-sidebar::-webkit-scrollbar-track {
+    background: var(--deep);
+  }
+  .admin-sidebar::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--deep-fg) 24%, var(--deep));
+  }
+
   /* panels */
   .panel {
     @apply min-w-0 rounded-lg border border-line bg-surface;
@@ -108,10 +123,10 @@
     @apply mb-6 mt-4 flex flex-wrap items-center gap-4;
   }
   .admin-list-toolbar .search {
-    @apply min-w-[14rem] max-w-none flex-1;
+      @apply min-w-[14rem] max-w-[24rem] flex-1;
   }
   .admin-list-toolbar .search .input {
-    @apply h-[2.25rem] min-h-0;
+      @apply h-[2rem] min-h-0;
   }
   .admin-list-toolbar .btn {
     @apply h-[2.25rem] min-h-0 shrink-0;
@@ -136,10 +151,10 @@
 @layer components {
   /* dialogs */
   .dialog-backdrop {
-    @apply fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-overlay p-4;
+    @apply fixed inset-0 z-90 grid place-items-center overflow-y-auto bg-overlay p-4;
   }
   .dialog {
-    @apply m-auto flex max-h-[92dvh] w-[min(46rem,100%)] flex-col rounded-lg border border-line bg-surface shadow-[var(--shadow-md)];
+    @apply m-auto flex max-h-[92dvh] w-[min(46rem,100%)] flex-col rounded-lg border border-line bg-surface shadow-(--shadow-md);
   }
   .dialog--wide {
     @apply w-[min(56rem,100%)];
@@ -192,7 +207,7 @@
 
   /* drawer (modal panel used by the invoices editor) */
   .drawer {
-    @apply fixed inset-0 z-[95] flex justify-center bg-overlay p-4;
+    @apply fixed inset-0 z-95 flex justify-center bg-overlay p-4;
   }
   .drawer__head {
     @apply flex items-start justify-between gap-4 border-b border-line px-[1.15rem] py-4;
@@ -209,7 +224,7 @@
     @apply whitespace-pre-wrap rounded-[4px] border border-line bg-surface-2 px-[0.95rem] py-[0.85rem] text-sm leading-[1.6] text-fg-2;
   }
   .toast {
-    @apply fixed bottom-5 right-5 z-[120] flex max-w-96 items-start gap-[0.6rem] rounded-lg bg-deep px-[0.9rem] py-[0.7rem] text-sm leading-[1.4] text-deep-fg shadow-[var(--shadow-md)] [&_svg]:mt-[0.1rem] [&_svg]:h-4 [&_svg]:w-4 [&_svg]:flex-none [&_svg]:text-accent-bright;
+    @apply fixed bottom-5 right-5 z-120 flex max-w-96 items-start gap-[0.6rem] rounded-lg bg-deep px-[0.9rem] py-[0.7rem] text-sm leading-[1.4] text-deep-fg shadow-(--shadow-md) [&_svg]:mt-[0.1rem] [&_svg]:h-4 [&_svg]:w-4 [&_svg]:flex-none [&_svg]:text-accent-bright;
     @apply animate-[toast-in_200ms_var(--ease)];
   }
   .toast--error {
@@ -219,7 +234,7 @@
   /* skeletons + spinner */
   .skeleton {
     @apply rounded-[3px];
-    @apply bg-[linear-gradient(90deg,var(--surface-2)_0%,var(--surface-3)_50%,var(--surface-2)_100%)] bg-[length:200%_100%] animate-[shimmer_1.4s_linear_infinite];
+    @apply bg-[linear-gradient(90deg,var(--surface-2)_0%,var(--surface-3)_50%,var(--surface-2)_100%)] bg-size-[200%_100%] animate-[shimmer_1.4s_linear_infinite];
   }
   .skeleton-row {
     @apply mb-[0.4rem] h-[2.75rem];
@@ -258,7 +273,7 @@
     @apply mt-4 font-mono text-[10px] uppercase tracking-[0.08em] text-deep-fg-2;
   }
   .login__trace {
-    @apply pointer-events-none absolute -right-[8%] top-[5%] w-[62%] opacity-30;
+    @apply pointer-events-none absolute right-[-8%] top-[5%] w-[62%] opacity-30;
   }
   .login__form-wrap {
     @apply grid place-items-center p-[clamp(1.5rem,5vw,3.5rem)];

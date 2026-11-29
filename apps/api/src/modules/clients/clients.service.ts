@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CreateClientDto, UpdateClientDto } from './dto';
 
 const optionalUrl = (value?: string | null) => (value && value.trim() ? value.trim() : null);
+const optionalText = (value?: string | null) => (value && value.trim() ? value.trim() : null);
 
 @Injectable()
 export class ClientsService {
@@ -12,6 +13,18 @@ export class ClientsService {
     return this.prisma.client.findMany({
       where: { published: true },
       orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
+      select: {
+        id: true,
+        name: true,
+        sector: true,
+        note: true,
+        linkUrl: true,
+        logoUrl: true,
+        order: true,
+        published: true,
+        createdAt: true,
+        updatedAt: true,
+      },
     });
   }
 
@@ -19,10 +32,19 @@ export class ClientsService {
     return this.prisma.client.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'asc' }] });
   }
 
+  async findOne(id: string) {
+    const client = await this.prisma.client.findUnique({ where: { id } });
+    if (!client) throw new NotFoundException('That client no longer exists.');
+    return client;
+  }
+
   create(dto: CreateClientDto) {
     return this.prisma.client.create({
       data: {
         ...dto,
+        email: optionalText(dto.email),
+        phone: optionalText(dto.phone),
+        address: optionalText(dto.address),
         linkUrl: optionalUrl(dto.linkUrl),
         logoUrl: optionalUrl(dto.logoUrl),
       },
@@ -37,6 +59,9 @@ export class ClientsService {
       where: { id },
       data: {
         ...dto,
+        ...(dto.email !== undefined ? { email: optionalText(dto.email) } : {}),
+        ...(dto.phone !== undefined ? { phone: optionalText(dto.phone) } : {}),
+        ...(dto.address !== undefined ? { address: optionalText(dto.address) } : {}),
         ...(dto.linkUrl !== undefined ? { linkUrl: optionalUrl(dto.linkUrl) } : {}),
         ...(dto.logoUrl !== undefined ? { logoUrl: optionalUrl(dto.logoUrl) } : {}),
       },

@@ -6,6 +6,8 @@ import {
   IsDateString,
   IsEnum,
   IsInt,
+  IsIn,
+  IsNumber,
   IsOptional,
   IsString,
   Max,
@@ -90,11 +92,27 @@ export class CreateInvoiceDto {
   @Min(0)
   discountMinor?: number;
 
+  @ApiPropertyOptional({ example: 122.5, description: 'BDT value of one US dollar used for this invoice' })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  usdToBdtRate?: number;
+
   @ApiPropertyOptional({ example: 'Payable within 30 days.', maxLength: 600 })
   @IsOptional()
   @IsString()
   @MaxLength(600)
   notes?: string;
+
+  @ApiPropertyOptional({ description: 'Revenue account to credit when the invoice is sent' })
+  @IsOptional()
+  @IsString()
+  revenueAccountId?: string;
+
+  @ApiPropertyOptional({ description: 'Contra-revenue account to debit for invoice discounts', example: 'account_4090' })
+  @IsOptional()
+  @IsString()
+  discountAccountId?: string;
 
   @ApiProperty({ type: [InvoiceItemDto] })
   @IsArray()
@@ -115,6 +133,11 @@ export class CreatePaymentDto {
   @IsOptional()
   @IsEnum(PaymentMethod)
   method?: PaymentMethod;
+
+  @ApiPropertyOptional({ description: 'Cash/bank account receiving the payment' })
+  @IsOptional()
+  @IsString()
+  paymentAccountId?: string;
 
   @ApiPropertyOptional({ example: 'TRX-889231' })
   @IsOptional()
@@ -152,10 +175,25 @@ export class CreateExpenseDto {
   @MaxLength(120)
   vendor?: string;
 
-  @ApiProperty({ example: 4500000, description: 'Amount in poisha' })
+  @ApiPropertyOptional({ enum: ['BDT', 'USD'], default: 'BDT' })
+  @IsOptional()
+  @IsIn(['BDT', 'USD'])
+  currency?: string;
+
+  @ApiProperty({ example: 4500000, description: 'Amount in the selected currency minor unit' })
   @IsInt()
   @Min(1)
   amountMinor!: number;
+
+  @ApiPropertyOptional({ description: 'Active cash/bank account used to pay this expense' })
+  @IsOptional()
+  @IsString()
+  paymentAccountId?: string;
+
+  @ApiPropertyOptional({ description: 'Expense account to debit for this expense' })
+  @IsOptional()
+  @IsString()
+  expenseAccountId?: string;
 
   @ApiPropertyOptional({ example: '2026-11-28T00:00:00.000Z' })
   @IsOptional()
@@ -193,6 +231,11 @@ export class UpsertCatalogItemDto {
   @IsInt()
   @Min(0)
   salePriceMinor!: number;
+
+  @ApiPropertyOptional({ enum: ['BDT', 'USD'], default: 'BDT' })
+  @IsOptional()
+  @IsIn(['BDT', 'USD'])
+  currency?: string;
 
   @ApiPropertyOptional({ example: 0, description: 'Purchase/cost price in poisha' })
   @IsOptional()

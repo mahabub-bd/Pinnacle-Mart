@@ -1,17 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { adminFetch } from '@/lib/admin-client';
 import { fromTagString } from '@/lib/format';
-import { Alert, Check, Close, Loader, Pencil, Plus, Trash } from '../icons';
-import { AdminModal } from './modal';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Alert, Check, Loader, Pencil, Plus, Trash } from '../icons';
 import { AdminListToolbar } from './list-toolbar';
+import { AdminModal } from './modal';
+import { PageHeader } from './page-header';
 import { Toast, useToast } from './toast';
 
 export type FieldDef = {
   name: string;
   label: string;
-  type: 'text' | 'textarea' | 'number' | 'select' | 'switch' | 'tags' | 'date' | 'image';
+  type: 'text' | 'email' | 'textarea' | 'number' | 'select' | 'switch' | 'tags' | 'date' | 'image';
   required?: boolean;
   help?: string;
   placeholder?: string;
@@ -255,17 +256,11 @@ export function ResourceManager({
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 [&_h1]:text-[clamp(1.5rem,2.4vw,1.95rem)] [&_h1]:leading-[1.05] [&_h1]:tracking-[-0.03em] [&_p]:mt-[0.35rem] [&_p]:max-w-[62ch] [&_p]:text-sm [&_p]:text-fg-3">
-        <div>
-          <h1>{title}</h1>
-          <p>{subtitle}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button type="button" className="btn btn--primary [--btn-h:2rem] px-4 text-sm" onClick={openCreate}>
-            <Plus size={16} /> {createLabel}
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title={title}
+        description={subtitle}
+        primaryAction={{ label: createLabel, onClick: openCreate }}
+      />
 
       <AdminListToolbar
         search={search}
@@ -484,7 +479,11 @@ export function ResourceManager({
                           <input
                             id={id}
                             className="input"
-                            type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
+                            type={
+                              field.type === 'number' || field.type === 'date' || field.type === 'email'
+                                ? field.type
+                                : 'text'
+                            }
                             inputMode={field.type === 'number' ? 'numeric' : undefined}
                             value={form[field.name] ?? ''}
                             placeholder={field.placeholder}

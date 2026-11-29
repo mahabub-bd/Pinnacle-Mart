@@ -1,5 +1,5 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PartialType } from '@nestjs/mapped-types';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsArray,
   IsBoolean,
@@ -54,7 +54,7 @@ export class CreateServiceDto {
   @MaxLength(80)
   engagement?: string;
 
-  @ApiPropertyOptional({ example: 'From ৳10,000', maxLength: 80 })
+  @ApiPropertyOptional({ example: 'From BDT 10,000', maxLength: 80 })
   @IsOptional()
   @IsString()
   @MaxLength(80)
@@ -72,4 +72,4 @@ export class CreateServiceDto {
   published?: boolean;
 }
 
-export class UpdateServiceDto extends PartialType(CreateServiceDto) {}
+export class UpdateServiceDto extends PartialType(CreateServiceDto) { }

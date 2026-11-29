@@ -1,0 +1,117 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useState } from 'react';
+import { adminFetch } from '@/lib/admin-client';
+import { formatDate } from '@/lib/format';
+import { Alert, ArrowLeft, Loader } from '../icons';
+import { PageHeader } from './page-header';
+import { PublishBadge } from './bits';
+
+type ClientRecord = {
+  id: string;
+  name: string;
+  sector: string;
+  note: string;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  linkUrl: string | null;
+  logoUrl: string | null;
+  published: boolean;
+  updatedAt: string;
+};
+
+export function ClientDetails({ id }: { id: string }) {
+  const [client, setClient] = useState<ClientRecord | null>(null);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      setClient(await adminFetch<ClientRecord>(`clients/${id}`));
+      setError('');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not load client details.');
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <section className="resource">
+      <PageHeader
+        title={client?.name ?? 'Client details'}
+        description={client?.sector ?? 'Contact information and client profile.'}
+        actions={
+          <Link href="/admin/clients" className="btn btn--quiet btn--sm">
+            <ArrowLeft size={14} />
+            Clients
+          </Link>
+        }
+      />
+
+      {error ? (
+        <div className="mb-4 rounded-lg border border-danger-wash bg-danger-wash px-3.5 py-3 text-sm text-danger" role="alert">
+          <div className="flex items-center gap-2">
+            <Alert size={18} />
+            {error}
+          </div>
+          <button type="button" className="btn btn--quiet btn--sm mt-3" onClick={() => void load()}>
+            Try again
+          </button>
+        </div>
+      ) : null}
+
+      {!client && !error ? (
+        <div className="flex items-center gap-2 py-10 text-sm text-fg-3" aria-busy="true">
+          <Loader size={18} /> Loading client…
+        </div>
+      ) : null}
+
+      {client ? (
+        <div className="grid gap-4 min-[900px]:grid-cols-2">
+          <section className="panel">
+            <div className="panel__head">
+              <h2 className="panel__title">Contact details</h2>
+            </div>
+            <dl className="grid gap-4 p-[1.1rem]">
+              <Detail label="Email">
+                {client.email ? <a href={`mailto:${client.email}`}>{client.email}</a> : '—'}
+              </Detail>
+              <Detail label="Phone number">
+                {client.phone ? <a href={`tel:${client.phone}`}>{client.phone}</a> : '—'}
+              </Detail>
+              <Detail label="Address">
+                {client.address ? <span className="whitespace-pre-wrap">{client.address}</span> : '—'}
+              </Detail>
+            </dl>
+          </section>
+
+          <section className="panel">
+            <div className="panel__head flex-wrap">
+              <h2 className="panel__title">Client profile</h2>
+              <PublishBadge published={client.published} />
+            </div>
+            <dl className="grid gap-4 p-[1.1rem]">
+              <Detail label="Sector">{client.sector}</Detail>
+              <Detail label="What we built">{client.note}</Detail>
+              <Detail label="Website or case study">{client.linkUrl ?? '—'}</Detail>
+              <Detail label="Last updated">{formatDate(client.updatedAt)}</Detail>
+            </dl>
+          </section>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function Detail({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid gap-1">
+      <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-fg-3">{label}</dt>
+      <dd className="break-words text-sm text-fg">{children}</dd>
+    </div>
+  );
+}

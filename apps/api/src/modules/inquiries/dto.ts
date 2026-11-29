@@ -1,14 +1,14 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PartialType } from '@nestjs/mapped-types';
-import { IsEmail, IsIn, IsInt, IsOptional, IsString, MaxLength, Min, MinLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { InquiryStatus } from '@prisma/client';
+import { IsEmail, IsIn, IsInt, IsNumber, IsOptional, IsString, MaxLength, Min, MinLength } from 'class-validator';
 
 export const BUDGET_BANDS = [
-  'Under ৳5k',
-  '৳5k – ৳15k',
-  '৳15k – ৳40k',
-  '৳40k – ৳100k',
-  'Above ৳100k',
+  'Under BDT 5k',
+  'BDT 5k – BDT 15k',
+  'BDT 15k – BDT 40k',
+  'BDT 40k – BDT 100k',
+  'Above BDT 100k',
   'Not sure yet',
 ] as const;
 
@@ -42,7 +42,7 @@ export class CreateInquiryDto {
   @MaxLength(120)
   service?: string;
 
-  @ApiPropertyOptional({ example: '৳15k – ৳40k', enum: BUDGET_BANDS })
+  @ApiPropertyOptional({ example: 'BDT 15k – BDT 40k', enum: BUDGET_BANDS })
   @IsOptional()
   @IsIn(BUDGET_BANDS)
   budget?: string;
@@ -104,6 +104,12 @@ export class ListInquiriesQuery {
 }
 
 export class UpdateSettingsDto {
+  @ApiPropertyOptional({ example: 122.5, description: 'BDT value of one US dollar for catalog price conversion' })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  usdToBdtRate?: number;
+
   @ApiPropertyOptional({ example: 'Pinnacle Mart', maxLength: 120 })
   @IsOptional()
   @IsString()
@@ -177,4 +183,4 @@ export class UpdateSettingsDto {
   foundedYear?: number;
 }
 
-export class UpdateInquiryBody extends PartialType(UpdateInquiryDto) {}
+export class UpdateInquiryBody extends PartialType(UpdateInquiryDto) { }

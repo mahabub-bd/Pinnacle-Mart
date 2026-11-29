@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
 import { adminFetch } from '@/lib/admin-client';
-import { formatTaka, parseTaka } from '@/lib/format';
-import { Alert, Loader, Pencil, Plus, Trash } from '../icons';
+import { parseTaka } from '@/lib/format';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Loader, Pencil, Trash } from '../icons';
 import { AdminListToolbar } from './list-toolbar';
 import { AdminModal } from './modal';
+import { PageHeader } from './page-header';
 import { Toast, useToast } from './toast';
 
 export type CatalogItem = {
@@ -15,6 +16,7 @@ export type CatalogItem = {
   category?: string | null;
   unit?: string | null;
   salePriceMinor: number;
+  currency: 'BDT' | 'USD';
   purchasePriceMinor: number;
   notes?: string | null;
   active: boolean;
@@ -25,6 +27,7 @@ type Draft = {
   kind: 'SERVICE' | 'PRODUCT';
   category: string;
   unit: string;
+  currency: 'BDT' | 'USD';
   sale: string;
   purchase: string;
   notes: string;
@@ -36,11 +39,17 @@ const emptyDraft = (): Draft => ({
   kind: 'SERVICE',
   category: '',
   unit: '',
+  currency: 'BDT',
   sale: '',
   purchase: '',
   notes: '',
   active: true,
 });
+
+function formatCatalogPrice(minor: number, currency: 'BDT' | 'USD'): string {
+  const amount = (minor / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return currency === 'USD' ? `USD $${amount}` : `BDT ${amount}`;
+}
 
 export function CatalogManager() {
   const [items, setItems] = useState<CatalogItem[] | null>(null);
@@ -118,20 +127,11 @@ export function CatalogManager() {
 
   return (
     <section>
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[clamp(1.5rem,2.4vw,1.95rem)] leading-[1.05] tracking-[-0.03em]">Catalog</h1>
-          <p className="mt-1.5 max-w-[62ch] text-sm text-fg-3">
-            The services and products you sell, with sale and purchase prices. Invoice line items
-            pull their prices from here; the margin column shows what each item earns.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button type="button" className="btn btn--primary [--btn-h:2rem] px-4 text-sm" onClick={() => setEditing('new')}>
-            <Plus size={16} /> Add item
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        title="Catalog"
+        description="The services and products you sell, with sale and purchase prices. Invoice line items pull their prices from here; the margin column shows what each item earns."
+        primaryAction={{ label: 'Add item', onClick: () => setEditing('new') }}
+      />
       <AdminListToolbar
         search={query}
         onSearchChange={setQuery}
@@ -151,7 +151,7 @@ export function CatalogManager() {
                 <th>Item</th>
                 <th>Type</th>
                 <th>Unit</th>
-                <th>Sale price</th>
+        <th>Sale price</th>
                 <th>Purchase price</th>
                 <th>Margin</th>
                 <th>Status</th>
@@ -173,10 +173,10 @@ export function CatalogManager() {
                       <span className="badge">{item.kind === 'SERVICE' ? 'Service' : 'Product'}</span>
                     </td>
                     <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{item.unit ?? '—'}</td>
-                    <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{formatTaka(item.salePriceMinor)}</td>
-                    <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{formatTaka(item.purchasePriceMinor)}</td>
+                    <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{formatCatalogPrice(item.salePriceMinor, item.currency ?? 'BDT')}</td>
+                    <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{formatCatalogPrice(item.purchasePriceMinor, item.currency ?? 'BDT')}</td>
                     <td className={`whitespace-nowrap font-mono text-xs tabular-nums ${margin >= 0 ? 'text-green-700' : 'text-red-700'}`}>
-                      {formatTaka(margin)}
+                      {formatCatalogPrice(margin, item.currency ?? 'BDT')}
                     </td>
                     <td>
                       <div className="flex items-center gap-2">
@@ -187,14 +187,11 @@ export function CatalogManager() {
                             onChange={() => void toggleActive(item)}
                           />
                         </label>
-                        <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${item.active ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'}`}>
-                          {item.active ? 'Active' : 'Archived'}
-                        </span>
                       </div>
                     </td>
                     <td>
                       <div className="table__actions">
-                      <button
+                        <button
                           type="button"
                           className="icon-action"
                           aria-label={`Edit ${item.name}`}
@@ -250,15 +247,16 @@ function CatalogForm({
     isNew
       ? emptyDraft()
       : {
-          name: target.name,
-          kind: target.kind,
-          category: target.category ?? '',
-          unit: target.unit ?? '',
-          sale: (target.salePriceMinor / 100).toFixed(2),
-          purchase: (target.purchasePriceMinor / 100).toFixed(2),
-          notes: target.notes ?? '',
-          active: target.active,
-        },
+        name: target.name,
+        kind: target.kind,
+        category: target.category ?? '',
+        unit: target.unit ?? '',
+        currency: target.currency ?? 'BDT',
+        sale: (target.salePriceMinor / 100).toFixed(2),
+        purchase: (target.purchasePriceMinor / 100).toFixed(2),
+        notes: target.notes ?? '',
+        active: target.active,
+      },
   );
   const [saving, setSaving] = useState(false);
   const { toast, show: showToast, clear } = useToast();
@@ -277,6 +275,7 @@ function CatalogForm({
       const body = {
         name: draft.name.trim(),
         kind: draft.kind,
+        currency: draft.currency,
         category: draft.category.trim() || undefined,
         unit: draft.unit.trim() || undefined,
         salePriceMinor: sale,
@@ -301,7 +300,7 @@ function CatalogForm({
   return (
     <AdminModal
       title={isNew ? 'Add catalog item' : 'Edit item'}
-      subtitle="Sale price is what you invoice; purchase price is what it costs you."
+        subtitle="Set the currency for each catalog item's sale and purchase prices."
       onClose={onCancel}
       size="sm"
       footer={
@@ -331,22 +330,33 @@ function CatalogForm({
           <span className="field__label">Unit</span>
           <input className="input" value={draft.unit} onChange={(e) => setDraft({ ...draft, unit: e.target.value })} placeholder="project / hour / pc" />
         </label>
+        <label className="field">
+          <span className="field__label">Price currency</span>
+          <select
+            className="select"
+            value={draft.currency}
+            onChange={(e) => setDraft({ ...draft, currency: e.target.value as Draft['currency'] })}
+          >
+            <option value="BDT">BDT</option>
+            <option value="USD">USD</option>
+          </select>
+        </label>
         <label className="field sm:col-span-2">
           <span className="field__label">Category</span>
           <input className="input" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} placeholder="Design / Development / Hosting" />
         </label>
         <label className="field">
-          <span className="field__label">Sale price (৳) *</span>
+          <span className="field__label">Sale price ({draft.currency}) *</span>
           <input className="input" value={draft.sale} onChange={(e) => setDraft({ ...draft, sale: e.target.value })} placeholder="0.00" />
         </label>
         <label className="field">
-          <span className="field__label">Purchase price (৳)</span>
+          <span className="field__label">Purchase price ({draft.currency})</span>
           <input className="input" value={draft.purchase} onChange={(e) => setDraft({ ...draft, purchase: e.target.value })} placeholder="0.00" />
         </label>
         <p className="sm:col-span-2 text-sm text-fg-3">
           Margin per unit:{' '}
           <strong className={margin >= 0 ? 'font-semibold text-green-700' : 'font-semibold text-red-700'}>
-            {formatTaka(margin)}
+            {formatCatalogPrice(margin, draft.currency)}
           </strong>
         </p>
         <label className="field sm:col-span-2">

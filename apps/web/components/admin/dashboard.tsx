@@ -6,6 +6,7 @@ import { adminFetch } from '@/lib/admin-client';
 import { formatRelative, statusLabel } from '@/lib/format';
 import type { DashboardStats } from '@pinnacle/types';
 import { Alert, ArrowRight } from '../icons';
+import { PageHeader } from './page-header';
 
 const statuses = ['NEW', 'CONTACTED', 'QUALIFIED', 'WON', 'LOST'] as const;
 
@@ -32,12 +33,11 @@ export function Dashboard({ userName }: { userName: string }) {
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 [&_h1]:text-[clamp(1.5rem,2.4vw,1.95rem)] [&_h1]:leading-[1.05] [&_h1]:tracking-[-0.03em] [&_p]:mt-[0.35rem] [&_p]:max-w-[62ch] [&_p]:text-sm [&_p]:text-fg-3">
-        <div>
-          <h1>Welcome back, {firstName}.</h1>
-          <p>Enquiries, publishing status and the numbers behind the website.</p>
-        </div>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        title={`Welcome back, ${firstName}.`}
+        description="Enquiries, publishing status and the numbers behind the website."
+        actions={
+          <>
           <Link href="/admin/inquiries" className="btn btn--quiet btn--sm">
             Open enquiries
           </Link>
@@ -45,8 +45,9 @@ export function Dashboard({ userName }: { userName: string }) {
             Write an insight
             <ArrowRight size={15} className="arrow" />
           </Link>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {error ? (
         <div className="panel">

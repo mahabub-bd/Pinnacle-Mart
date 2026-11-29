@@ -1,4 +1,5 @@
 import { LoginForm } from '@/components/admin/login-form';
+import { PageHeader } from '@/components/admin/page-header';
 import { ArrowLeft } from '@/components/icons';
 import { BrandLockup } from '@/components/logo';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -46,12 +47,11 @@ export default function LoginPage() {
             <p className="eyebrow">Admin panel</p>
             <ThemeToggle />
           </div>
-          <div>
-            <h1>Sign in.</h1>
-            <p className="mt-[0.4rem] text-sm text-fg-3">
-              Content, enquiries and site settings for Pinnacle Mart.
-            </p>
-          </div>
+          <PageHeader
+            title="Sign in."
+            description="Content, enquiries and site settings for Pinnacle Mart."
+            className="mb-0!"
+          />
           <LoginForm />
           <div className="login__meta">
             <Link href="/" className="login__back">

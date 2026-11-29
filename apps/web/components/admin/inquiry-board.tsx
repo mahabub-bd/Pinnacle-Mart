@@ -7,6 +7,7 @@ import type { Inquiry, InquiryList, InquiryStatus, Role } from '@pinnacle/types'
 import { Alert, ArrowRight, ChevronLeft, ChevronRight, Close, Loader, Mail, Phone, Trash } from '../icons';
 import { AdminModal } from './modal';
 import { AdminListToolbar } from './list-toolbar';
+import { PageHeader } from './page-header';
 import { Toast, useToast } from './toast';
 
 const tabs: { value: string; label: string }[] = [
@@ -152,15 +153,10 @@ export function InquiryBoard({ role }: { role: Role }) {
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 [&_h1]:text-[clamp(1.5rem,2.4vw,1.95rem)] [&_h1]:leading-[1.05] [&_h1]:tracking-[-0.03em] [&_p]:mt-[0.35rem] [&_p]:max-w-[62ch] [&_p]:text-sm [&_p]:text-fg-3">
-        <div>
-          <h1>Enquiries</h1>
-          <p>
-            Everything submitted through the website contact form. Move each one through the
-            pipeline and keep notes on the call.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Enquiries"
+        description="Everything submitted through the website contact form. Move each one through the pipeline and keep notes on the call."
+      />
 
       <AdminListToolbar
         search={search}

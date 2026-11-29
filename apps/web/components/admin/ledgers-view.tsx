@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
 import { adminFetch } from '@/lib/admin-client';
 import { formatDate, formatTaka } from '@/lib/format';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Loader } from '../icons';
+import { PageHeader } from './page-header';
 
 type Tab = 'account' | 'client' | 'expense' | 'catalog';
 
@@ -87,39 +88,36 @@ export function LedgersView() {
 
   return (
     <section>
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[clamp(1.5rem,2.4vw,1.95rem)] leading-[1.05] tracking-[-0.03em]">Ledgers</h1>
-          <p className="mt-1.5 max-w-[62ch] text-sm text-fg-3">
-            Chronological registers of everything financial: money in and out, per-client statements,
-            the expense register and item-wise sales.
-          </p>
-        </div>
-        {(tab === 'account' || tab === 'expense') && (
-          <div className="flex items-center gap-2">
-            <label className="field">
-              <span className="field__label">From</span>
-              <input className="input h-9 min-h-0" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-            </label>
-            <label className="field">
-              <span className="field__label">To</span>
-              <input className="input h-9 min-h-0" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-            </label>
-            {from || to ? (
-              <button
-                type="button"
-                className="btn btn--quiet btn--sm mt-auto"
-                onClick={() => {
-                  setFrom('');
-                  setTo('');
-                }}
-              >
-                Clear
-              </button>
-            ) : null}
-          </div>
-        )}
-      </header>
+      <PageHeader
+        title="Ledgers"
+        description="Chronological registers of everything financial: money in and out, per-client statements, the expense register and item-wise sales."
+        actions={
+          (tab === 'account' || tab === 'expense') && (
+            <div className="flex items-center gap-2">
+              <label className="field">
+                <span className="field__label">From</span>
+                <input className="input h-9 min-h-0" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+              </label>
+              <label className="field">
+                <span className="field__label">To</span>
+                <input className="input h-9 min-h-0" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+              </label>
+              {from || to ? (
+                <button
+                  type="button"
+                  className="btn btn--quiet btn--sm mt-auto"
+                  onClick={() => {
+                    setFrom('');
+                    setTo('');
+                  }}
+                >
+                  Clear
+                </button>
+              ) : null}
+            </div>
+          )
+        }
+      />
 
       <div className="tabs mb-6" role="tablist" aria-label="Ledger type">
         {TABS.map((item) => (
@@ -181,8 +179,8 @@ function AccountTable({ ledger }: { ledger: AccountLedger }) {
               <th>Type</th>
               <th>Reference</th>
               <th>Description</th>
-              <th>In (৳)</th>
-              <th>Out (৳)</th>
+              <th>In (BDT )</th>
+              <th>Out (BDT )</th>
               <th>Balance</th>
             </tr>
           </thead>

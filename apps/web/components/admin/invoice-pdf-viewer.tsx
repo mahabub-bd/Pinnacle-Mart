@@ -65,9 +65,9 @@ function PdfInner() {
         <PdfFrame
           invoice={invoice}
         siteName={settings.siteName ?? 'Pinnacle Mart'}
-        siteEmail={settings.email ?? 'hello@pinnaclemart.com'}
-        sitePhone={settings.phone ?? '+880 1711-852202'}
-          siteAddress={settings.address ?? 'Level 4, House 27, Road 11, Banani, Dhaka 1213'}
+        siteEmail={settings.email ?? 'contact@mahabub.me'}
+        sitePhone={settings.phone ?? '01711852202'}
+          siteAddress={settings.address ?? 'Dhaka 1208\nBangladesh'}
         />
     </div>
   );
