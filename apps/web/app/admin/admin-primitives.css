@@ -1,0 +1,304 @@
+@reference "../globals.css";
+
+/* Admin primitives — shared admin design-system classes, implemented with
+   Tailwind @apply against the brand tokens bridged in globals.css. */
+
+@layer components {
+  /* panels */
+  .panel {
+    @apply min-w-0 rounded-lg border border-line bg-surface;
+  }
+  .panel__head {
+    @apply flex items-center justify-between gap-4 border-b border-line px-[1.1rem] py-[0.85rem];
+  }
+  .panel__title {
+    @apply text-[0.9375rem] font-medium tracking-[-0.01em];
+  }
+  .panel__head .mono {
+    @apply font-mono text-[10px] uppercase tracking-[0.1em];
+  }
+  .panel__body {
+    @apply p-[1.1rem];
+  }
+  .panel__body--flush {
+    @apply p-0;
+  }
+
+  /* tables */
+  .table-wrap {
+    @apply overflow-x-auto;
+  }
+  .table {
+    @apply w-full border-collapse text-sm;
+  }
+  .table th {
+    @apply whitespace-nowrap border-b border-line bg-surface-2 px-[0.65rem] py-[0.55rem] text-left font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-fg-3;
+  }
+  .table td {
+    @apply border-b border-line px-[0.65rem] py-[0.7rem] align-middle;
+  }
+  .table th:first-child,
+  .table td:first-child {
+    @apply pl-[0.9rem];
+  }
+  .table th:last-child,
+  .table td:last-child {
+    @apply w-[1%] whitespace-nowrap pr-[0.9rem];
+  }
+  .table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .table tbody tr:hover td {
+    @apply bg-surface-2;
+  }
+  .table--stack td {
+    @apply align-top;
+  }
+  .table__primary {
+    @apply block font-medium leading-[1.35] text-fg;
+  }
+  .table__sub {
+    @apply mt-[0.1rem] block text-xs leading-[1.4] text-fg-3;
+  }
+  .table__actions {
+    @apply flex justify-end gap-[0.2rem];
+  }
+  .table__mono {
+    @apply whitespace-nowrap font-mono text-xs tabular-nums text-fg-3;
+  }
+  .row-button {
+    @apply block w-full text-left;
+  }
+
+  /* icon buttons */
+  .icon-action {
+    @apply inline-flex h-[1.9rem] w-[1.9rem] items-center justify-center rounded-[3px] text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg [&_svg]:h-4 [&_svg]:w-4;
+  }
+  .icon-action--danger:hover {
+    @apply bg-danger-wash text-danger;
+  }
+
+  /* badges */
+  .badge {
+    @apply inline-flex items-center gap-[0.35rem] whitespace-nowrap rounded-full border border-line bg-surface-2 px-[0.45rem] py-[0.18rem] font-mono text-[9px] uppercase tracking-[0.08em] text-fg-2 before:h-[5px] before:w-[5px] before:flex-none before:rounded-full before:bg-current before:content-[''];
+  }
+  .badge--new {
+    @apply border-accent/30 bg-accent-wash text-accent;
+  }
+  .badge--contacted,
+  .badge--draft {
+    @apply border-warn/30 bg-warn-wash text-warn;
+  }
+  .badge--qualified {
+    @apply bg-surface-3 text-fg;
+  }
+  .badge--won,
+  .badge--live {
+    @apply border-ok/30 bg-ok-wash text-ok;
+  }
+  .badge--lost {
+    @apply bg-surface-2 text-fg-3;
+  }
+
+  /* toolbar + tabs */
+  .toolbar {
+    @apply mb-5 mt-4 flex flex-wrap items-center gap-3;
+  }
+  .admin-list-toolbar {
+    @apply mb-6 mt-4 flex flex-wrap items-center gap-4;
+  }
+  .admin-list-toolbar .search {
+    @apply min-w-[14rem] max-w-none flex-1;
+  }
+  .admin-list-toolbar .search .input {
+    @apply h-[2.25rem] min-h-0;
+  }
+  .admin-list-toolbar .btn {
+    @apply h-[2.25rem] min-h-0 shrink-0;
+  }
+  .admin-list-toolbar .btn--primary {
+    @apply ml-auto;
+  }
+  .search {
+    @apply relative min-w-[12rem] max-w-[22rem] flex-1 [&_svg]:pointer-events-none [&_svg]:absolute [&_svg]:left-[0.65rem] [&_svg]:top-1/2 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:-translate-y-1/2 [&_svg]:text-fg-3 [&_.input]:min-h-[2.25rem] [&_.input]:pl-[2.1rem]! [&_.input]:text-sm;
+  }
+  .tabs {
+    @apply flex flex-wrap gap-1 rounded-[4px] border border-line bg-surface p-1;
+  }
+  .tab {
+    @apply inline-flex min-h-[1.75rem] items-center gap-[0.35rem] rounded-[3px] px-[0.55rem] py-[0.3rem] text-[13px] text-fg-3 hover:text-fg aria-selected:bg-surface-3 aria-selected:text-fg;
+  }
+  .tab__count {
+    @apply font-mono text-[9px] tabular-nums text-fg-3;
+  }
+}
+
+@layer components {
+  /* dialogs */
+  .dialog-backdrop {
+    @apply fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-overlay p-4;
+  }
+  .dialog {
+    @apply m-auto flex max-h-[92dvh] w-[min(46rem,100%)] flex-col rounded-lg border border-line bg-surface shadow-[var(--shadow-md)];
+  }
+  .dialog--wide {
+    @apply w-[min(56rem,100%)];
+  }
+  .dialog--sm {
+    @apply w-[min(26rem,100%)];
+  }
+  .dialog__head {
+    @apply flex items-start justify-between gap-4 border-b border-line px-[1.15rem] py-4;
+  }
+  .dialog__title {
+    @apply text-[1.0625rem] tracking-[-0.02em];
+  }
+  .dialog__sub {
+    @apply mt-[0.2rem] text-[13px] text-fg-3;
+  }
+  .dialog__body {
+    @apply grid gap-4 overflow-y-auto p-[1.15rem] [&_.field__label]:text-[9px] [&_.textarea]:min-h-[6rem];
+  }
+  .dialog__foot {
+    @apply flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface-2 px-[1.15rem] py-[0.85rem];
+  }
+  .field-grid {
+    @apply grid grid-cols-1 gap-[0.9rem] sm:grid-cols-2;
+  }
+  .form-grid {
+    @apply grid grid-cols-1 gap-3 sm:grid-cols-2;
+  }
+  .form-grid .field--full,
+  .form-grid .field--actions {
+    @apply sm:col-span-2;
+  }
+
+  /* switch */
+  .switch {
+    @apply inline-flex cursor-pointer items-center gap-[0.55rem] text-[13px] text-fg-2;
+  }
+  .switch input {
+    @apply relative h-[1.2rem] w-[2.15rem] flex-none cursor-pointer appearance-none rounded-full border border-line-strong bg-surface-3 transition-colors;
+  }
+  .switch input::after {
+    @apply absolute left-[2px] top-[2px] h-[0.8rem] w-[0.8rem] rounded-full bg-fg-3 transition-transform;
+    content: '';
+  }
+  .switch input:checked {
+    @apply border-accent bg-accent;
+  }
+  .switch input:checked::after {
+    @apply translate-x-[0.9rem] bg-accent-contrast;
+  }
+
+  /* drawer (modal panel used by the invoices editor) */
+  .drawer {
+    @apply fixed inset-0 z-[95] flex justify-center bg-overlay p-4;
+  }
+  .drawer__head {
+    @apply flex items-start justify-between gap-4 border-b border-line px-[1.15rem] py-4;
+  }
+  .drawer__body {
+    @apply grid content-start gap-[1.1rem] overflow-y-auto p-[1.15rem];
+  }
+  .drawer__foot {
+    @apply mt-auto flex flex-wrap justify-between gap-2 border-t border-line bg-surface-2 px-[1.15rem] py-[0.9rem];
+  }
+
+  /* message box + toast */
+  .message-box {
+    @apply whitespace-pre-wrap rounded-[4px] border border-line bg-surface-2 px-[0.95rem] py-[0.85rem] text-sm leading-[1.6] text-fg-2;
+  }
+  .toast {
+    @apply fixed bottom-5 right-5 z-[120] flex max-w-96 items-start gap-[0.6rem] rounded-lg bg-deep px-[0.9rem] py-[0.7rem] text-sm leading-[1.4] text-deep-fg shadow-[var(--shadow-md)] [&_svg]:mt-[0.1rem] [&_svg]:h-4 [&_svg]:w-4 [&_svg]:flex-none [&_svg]:text-accent-bright;
+    animation: toast-in 200ms var(--ease);
+  }
+  .toast--error {
+    @apply bg-danger [&_svg]:text-white;
+  }
+
+  /* skeletons + spinner */
+  .skeleton {
+    @apply rounded-[3px];
+    background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 50%, var(--surface-2) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s linear infinite;
+  }
+  .skeleton-row {
+    @apply mb-[0.4rem] h-[2.75rem];
+  }
+  .skeleton-card {
+    @apply h-24;
+  }
+  .spin {
+    @apply animate-spin;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton,
+    .spin {
+      animation: none;
+    }
+  }
+
+  /* pagination */
+  .pagination {
+    @apply flex items-center justify-between gap-4 border-t border-line px-[0.9rem] py-3 text-[13px] text-fg-3;
+  }
+  .pagination__buttons {
+    @apply flex gap-[0.35rem];
+  }
+}
+
+@layer components {
+  /* login screen */
+  .login {
+    @apply grid min-h-dvh grid-cols-1 bg-bg min-[900px]:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)];
+  }
+  .login__brand {
+    @apply relative flex flex-col justify-between gap-8 overflow-hidden bg-deep px-[clamp(1.75rem,5vw,3.5rem)] py-[clamp(1.75rem,5vw,3.5rem)] text-deep-fg [&_.brand__word]:text-deep-fg [&_.brand__word_em]:text-accent-bright;
+  }
+  .login__quote {
+    @apply mt-8 max-w-[24ch] text-[clamp(1.4rem,2.6vw,2rem)] leading-[1.18] tracking-[-0.03em] before:content-['\201C'] before:text-accent-bright after:content-['\201D'] after:text-accent-bright;
+  }
+  .login__credit {
+    @apply mt-4 font-mono text-[10px] uppercase tracking-[0.08em] text-deep-fg-2;
+  }
+  .login__trace {
+    @apply pointer-events-none absolute -right-[8%] top-[5%] w-[62%] opacity-30;
+  }
+  .login__form-wrap {
+    @apply grid place-items-center p-[clamp(1.5rem,5vw,3.5rem)];
+  }
+  .login__card {
+    @apply grid w-full max-w-[23rem] gap-[1.1rem] [&_>h1]:text-[clamp(1.6rem,3vw,2rem)] [&_>h1]:tracking-[-0.03em] [&_>p]:mt-[-0.5rem] [&_>p]:text-sm [&_>p]:text-fg-3;
+  }
+  .login__hint {
+    @apply grid gap-[0.35rem] rounded-[4px] border border-dashed border-line-strong px-5 py-[0.7rem] font-mono text-[10px] leading-[1.7] text-fg-3 [&_button]:justify-self-start [&_button]:p-0 [&_button]:font-mono [&_button]:text-[10px] [&_button]:text-accent [&_button]:underline [&_button]:underline-offset-2 [&_strong]:font-medium [&_strong]:text-fg-2;
+  }
+  .login__meta {
+    @apply flex items-center justify-between gap-4 text-xs text-fg-3;
+  }
+  .login__back {
+    @apply inline-flex items-center gap-[0.35rem] hover:text-accent;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}

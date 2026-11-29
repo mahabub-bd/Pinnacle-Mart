@@ -20,16 +20,16 @@ export default async function InsightsPage() {
 
   return (
     <>
-      <header className="masthead">
+      <header className="border-b border-line py-[clamp(2rem,4vw,3rem)] pt-[clamp(3rem,6vw,5rem)]">
         <div className="container">
           <p className="eyebrow">Insights</p>
-          <h1 className="masthead__title">Notes from the build.</h1>
-          <p className="masthead__lede">
+          <h1 className="mt-4 max-w-[24ch] text-[clamp(2.25rem,5vw,3.8rem)] leading-none tracking-[-0.038em]">Notes from the build.</h1>
+          <p className="mt-[1.25rem] max-w-[56ch] text-[clamp(1rem,1.35vw,1.125rem)] leading-[1.55] text-fg-2">
             What we learn replacing spreadsheets, migrating data and keeping systems alive after
             launch. Written by the people doing the work — no content calendar.
           </p>
           {categories.length > 0 ? (
-            <p className="masthead__meta">
+            <p className="mt-7 flex flex-wrap gap-x-6 gap-y-2 font-mono text-[11px] uppercase tracking-[0.08em] text-fg-3 [&>span]:inline-flex [&>span]:items-center [&>span]:gap-[0.9rem] [&>span+span]:before:h-1 [&>span+span]:before:w-1 [&>span+span]:before:flex-none [&>span+span]:before:rounded-full [&>span+span]:before:bg-line-strong [&>span+span]:before:content-['']">
               {categories.map((category) => (
                 <span key={category}>{category}</span>
               ))}
@@ -49,16 +49,16 @@ export default async function InsightsPage() {
               </Link>
             </div>
           ) : (
-            <ul className="post-list">
+            <ul className="border-t border-line">
               {posts.map((post) => (
                 <li key={post.id}>
-                  <Link href={`/insights/${post.slug}`} className="post-row">
-                    <span className="post-row__meta">
+                  <Link href={`/insights/${post.slug}`} className="group grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-[0.35rem] border-b border-line px-2 py-[1.35rem] transition-[background-color,padding-left] hover:bg-surface hover:pl-[0.85rem] min-[760px]:grid-cols-[12rem_minmax(0,1fr)_auto] min-[760px]:items-center min-[760px]:px-3 min-[760px]:py-[1.5rem]">
+                    <span className="col-span-full flex flex-wrap gap-2 font-mono min-[760px]:col-auto min-[760px]:flex-col min-[760px]:gap-[0.15rem] text-[10px] uppercase tracking-[0.08em] text-fg-3 [&_span+span]:before:mr-2 [&_span+span]:before:content-['/'] [&_span+span]:before:text-line-strong">
                       <span>{post.category}</span>
                       <span>{formatDate(post.publishedAt)}</span>
                     </span>
                     <span>
-                      <span className="post-row__title">{post.title}</span>
+                      <span className="text-[clamp(1.0625rem,1.7vw,1.25rem)] font-medium leading-[1.35] tracking-[-0.015em]">{post.title}</span>
                       <span
                         className="muted"
                         style={{ display: 'block', fontSize: '0.875rem', marginTop: '0.35rem', maxWidth: '62ch' }}
@@ -66,7 +66,7 @@ export default async function InsightsPage() {
                         {post.excerpt}
                       </span>
                     </span>
-                    <span className="post-row__time">{post.readMinutes} min read</span>
+                    <span className="whitespace-nowrap font-mono text-[11px] text-fg-3">{post.readMinutes} min read</span>
                   </Link>
                 </li>
               ))}

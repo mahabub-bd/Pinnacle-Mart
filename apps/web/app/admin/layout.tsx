@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import './admin.css';
+import './admin-primitives.css';
 
 export const metadata: Metadata = {
   title: { default: 'Admin', template: '%s · Pinnacle Mart admin' },

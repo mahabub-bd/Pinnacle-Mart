@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { adminFetch } from '@/lib/admin-client';
 import { formatDate, formatRelative, statusLabel } from '@/lib/format';
 import type { Inquiry, InquiryList, InquiryStatus, Role } from '@pinnacle/types';
-import { Alert, ArrowRight, ChevronLeft, ChevronRight, Close, Loader, Mail, Phone, Search, Trash } from '../icons';
+import { Alert, ArrowRight, ChevronLeft, ChevronRight, Close, Loader, Mail, Phone, Trash } from '../icons';
+import { AdminModal } from './modal';
+import { AdminListToolbar } from './list-toolbar';
 import { Toast, useToast } from './toast';
 
 const tabs: { value: string; label: string }[] = [
@@ -150,7 +152,7 @@ export function InquiryBoard({ role }: { role: Role }) {
 
   return (
     <>
-      <div className="page-head">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 [&_h1]:text-[clamp(1.5rem,2.4vw,1.95rem)] [&_h1]:leading-[1.05] [&_h1]:tracking-[-0.03em] [&_p]:mt-[0.35rem] [&_p]:max-w-[62ch] [&_p]:text-sm [&_p]:text-fg-3">
         <div>
           <h1>Enquiries</h1>
           <p>
@@ -160,7 +162,12 @@ export function InquiryBoard({ role }: { role: Role }) {
         </div>
       </div>
 
-      <div className="toolbar">
+      <AdminListToolbar
+        search={search}
+        onSearchChange={setSearch}
+        searchLabel="Search enquiries"
+        placeholder="Name, company, email or message…"
+      >
         <div className="tabs" role="tablist" aria-label="Filter by status">
           {tabs.map((tab) => (
             <button
@@ -176,22 +183,7 @@ export function InquiryBoard({ role }: { role: Role }) {
             </button>
           ))}
         </div>
-
-        <div className="search" style={{ marginLeft: 'auto' }}>
-          <Search size={16} />
-          <label className="sr-only" htmlFor="inquiry-search">
-            Search enquiries
-          </label>
-          <input
-            id="inquiry-search"
-            className="input"
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Name, company, email or message…"
-          />
-        </div>
-      </div>
+      </AdminListToolbar>
 
       <div className="panel">
         {error ? (
@@ -328,72 +320,57 @@ export function InquiryBoard({ role }: { role: Role }) {
       </div>
 
       {selected ? (
-        <div
-          className="drawer-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setSelected(null);
-          }}
+        <AdminModal
+          title={selected.name}
+          subtitle={`Enquiry · ${formatDate(selected.createdAt)} · ${selected.company ?? selected.email}`}
+          onClose={() => setSelected(null)}
+          size="md"
+          labelledBy="inquiry-title"
         >
-          <div className="drawer" role="dialog" aria-modal="true" aria-labelledby="inquiry-title">
-            <div className="drawer__head">
-              <div>
-                <p className="eyebrow" style={{ marginBottom: '0.4rem' }}>
-                  Enquiry · {formatDate(selected.createdAt)}
-                </p>
-                <h2 className="dialog__title" id="inquiry-title">
-                  {selected.name}
-                </h2>
-                <p className="dialog__sub">{selected.company ?? selected.email}</p>
-              </div>
-              <button type="button" className="icon-action" aria-label="Close enquiry" onClick={() => setSelected(null)}>
-                <Close />
-              </button>
-            </div>
-
-            <div className="drawer__body">
-              <div className="detail-list">
-                <div className="detail-list__row">
-                  <span className="detail-list__label">Email</span>
-                  <span className="detail-list__value">
-                    <a href={`mailto:${selected.email}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+            <div className="grid gap-4">
+              <div className="grid gap-3">
+                <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 text-sm">
+                  <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-fg-3">Email</span>
+                  <span className="min-w-0 text-fg [overflow-wrap:anywhere]">
+                    <a href={`mailto:${selected.email}`} className="inline-flex items-center gap-[0.35rem]">
                       <Mail size={14} />
                       {selected.email}
                     </a>
                   </span>
                 </div>
                 {selected.phone ? (
-                  <div className="detail-list__row">
-                    <span className="detail-list__label">Phone</span>
-                    <span className="detail-list__value">
-                      <a href={`tel:${selected.phone.replace(/[^+\d]/g, '')}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 text-sm">
+                    <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-fg-3">Phone</span>
+                    <span className="min-w-0 text-fg [overflow-wrap:anywhere]">
+                      <a href={`tel:${selected.phone.replace(/[^+\d]/g, '')}`} className="inline-flex items-center gap-[0.35rem]">
                         <Phone size={14} />
                         {selected.phone}
                       </a>
                     </span>
                   </div>
                 ) : null}
-                <div className="detail-list__row">
-                  <span className="detail-list__label">Service</span>
-                  <span className="detail-list__value">{selected.service ?? 'General enquiry'}</span>
+                <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 text-sm">
+                  <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-fg-3">Service</span>
+                  <span className="min-w-0 text-fg [overflow-wrap:anywhere]">{selected.service ?? 'General enquiry'}</span>
                 </div>
-                <div className="detail-list__row">
-                  <span className="detail-list__label">Budget</span>
-                  <span className="detail-list__value">{selected.budget ?? 'Not specified'}</span>
+                <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 text-sm">
+                  <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-fg-3">Budget</span>
+                  <span className="min-w-0 text-fg [overflow-wrap:anywhere]">{selected.budget ?? 'Not specified'}</span>
                 </div>
-                <div className="detail-list__row">
-                  <span className="detail-list__label">Source</span>
-                  <span className="detail-list__value">{selected.source}</span>
+                <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 text-sm">
+                  <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-fg-3">Source</span>
+                  <span className="min-w-0 text-fg [overflow-wrap:anywhere]">{selected.source}</span>
                 </div>
-                <div className="detail-list__row">
-                  <span className="detail-list__label">Received</span>
-                  <span className="detail-list__value">
+                <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 text-sm">
+                  <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-fg-3">Received</span>
+                  <span className="min-w-0 text-fg [overflow-wrap:anywhere]">
                     {formatDate(selected.createdAt)} · {formatRelative(selected.createdAt)}
                   </span>
                 </div>
               </div>
 
               <div>
-                <p className="field__label" style={{ marginBottom: '0.4rem' }}>
+                <p className="field__label mb-[0.4rem]">
                   Message
                 </p>
                 <div className="message-box">{selected.message}</div>
@@ -431,7 +408,7 @@ export function InquiryBoard({ role }: { role: Role }) {
                   onChange={(event) => setNotes(event.target.value)}
                   placeholder="Call notes, budget confirmation, next step…"
                 />
-                <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+                <div className="mt-2 flex gap-2">
                   <button
                     type="button"
                     className="btn btn--quiet btn--sm"
@@ -445,11 +422,11 @@ export function InquiryBoard({ role }: { role: Role }) {
               </div>
             </div>
 
-            <div className="drawer__foot">
+            <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
               {role === 'ADMIN' ? (
                 confirmDelete ? (
-                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '0.8125rem', color: 'var(--danger)' }}>Delete permanently?</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[13px] text-danger">Delete permanently?</span>
                     <button
                       type="button"
                       className="btn btn--danger btn--sm"
@@ -483,8 +460,7 @@ export function InquiryBoard({ role }: { role: Role }) {
                 Reply by email
               </a>
             </div>
-          </div>
-        </div>
+        </AdminModal>
       ) : null}
 
       <Toast toast={toast} onClose={clear} />

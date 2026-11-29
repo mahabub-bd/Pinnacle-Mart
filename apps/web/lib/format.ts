@@ -87,3 +87,16 @@ export function excerpt(text: string, max = 160): string {
   if (clean.length <= max) return clean;
   return `${clean.slice(0, max).replace(/[,;:.\s]+\S*$/, '')}…`;
 }
+
+/** Formats integer minor units (poisha) as BDT, e.g. 12500000 -> "৳1,25,000.00". */
+export function formatTaka(minor: number): string {
+  const taka = minor / 100;
+  return `৳${taka.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+/** Parses a taka string ("125000", "125000.50") into integer poisha, or null. */
+export function parseTaka(input: string): number | null {
+  const value = Number.parseFloat(input);
+  if (!Number.isFinite(value) || value < 0) return null;
+  return Math.round(value * 100);
+}

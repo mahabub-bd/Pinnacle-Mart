@@ -9,11 +9,13 @@ import { initials } from '@/lib/format';
 import type { Client, TeamMember, Testimonial } from '@pinnacle/types';
 
 
-import { ArrowRight, Quote, Users } from '@/components/icons';
+import { ArrowRight, Users } from '@/components/icons';
 
 import { CtaBand } from '@/components/cta-band';
 
 import { Markdown } from '@/components/markdown';
+
+import { TestimonialsSection } from '@/components/testimonials-section';
 
 import Link from 'next/link';
 
@@ -96,23 +98,19 @@ export default async function AboutPage() {
 
 
 
-  const quote = testimonials[0];
-
-
-
   return (
 
     <>
 
-      <header className="masthead">
+      <header className="border-b border-line py-[clamp(2rem,4vw,3rem)] pt-[clamp(3rem,6vw,5rem)]">
 
         <div className="container">
 
           <p className="eyebrow">About</p>
 
-          <h1 className="masthead__title">We build the unglamorous systems.</h1>
+          <h1 className="mt-4 max-w-[24ch] text-[clamp(2.25rem,5vw,3.8rem)] leading-none tracking-[-0.038em]">We build the unglamorous systems.</h1>
 
-          <p className="masthead__lede">
+          <p className="mt-[1.25rem] max-w-[56ch] text-[clamp(1rem,1.35vw,1.125rem)] leading-[1.55] text-fg-2">
 
             Pinnacle Mart is a consultancy of engineers and operators in Dhaka. We work on the seam
 
@@ -120,7 +118,7 @@ export default async function AboutPage() {
 
           </p>
 
-          <p className="masthead__meta">
+          <p className="mt-7 flex flex-wrap gap-x-6 gap-y-2 font-mono text-[11px] uppercase tracking-[0.08em] text-fg-3 [&>span]:inline-flex [&>span]:items-center [&>span]:gap-[0.9rem] [&>span+span]:before:h-1 [&>span+span]:before:w-1 [&>span+span]:before:flex-none [&>span+span]:before:rounded-full [&>span+span]:before:bg-line-strong [&>span+span]:before:content-['']">
 
             <span>Founded {settings.foundedYear}</span>
 
@@ -140,7 +138,7 @@ export default async function AboutPage() {
 
         <div className="container detail">
 
-          <div className="detail__body">
+          <div className="max-w-[62ch]">
 
             <Markdown
 
@@ -164,29 +162,29 @@ Most of our clients come from operations, finance or clinical teams who are tire
 
 
 
-          <aside className="detail__aside">
+          <aside className="grid content-start gap-6 border-t border-line pt-[1.25rem]">
 
-            <div className="fact">
+            <div className="grid gap-1">
 
-              <span className="fact__label">Disciplines</span>
+              <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-fg-3">Disciplines</span>
 
-              <span className="fact__value">Software engineering · platform · data · delivery</span>
-
-            </div>
-
-            <div className="fact">
-
-              <span className="fact__label">Based in</span>
-
-              <span className="fact__value">{settings.address}</span>
+              <span className="text-[0.9375rem] text-fg">Software engineering · platform · data · delivery</span>
 
             </div>
 
-            <div className="fact">
+            <div className="grid gap-1">
 
-              <span className="fact__label">Clients</span>
+              <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-fg-3">Based in</span>
 
-              <span className="fact__value">{clients.length} operations teams in production</span>
+              <span className="text-[0.9375rem] text-fg">{settings.address}</span>
+
+            </div>
+
+            <div className="grid gap-1">
+
+              <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-fg-3">Clients</span>
+
+              <span className="text-[0.9375rem] text-fg">{clients.length} operations teams in production</span>
 
             </div>
 
@@ -226,13 +224,13 @@ Most of our clients come from operations, finance or clinical teams who are tire
 
           </div>
 
-          <div className="principle-grid">
+          <div className="grid border-t border-line min-[760px]:grid-cols-2 min-[760px]:gap-x-12">
 
             {principles.map((principle) => (
 
-              <div className="principle" key={principle.title}>
+              <div className="grid grid-cols-[2.5rem_1fr] gap-4 border-b border-line py-6" key={principle.title}>
 
-                <span className="principle__num">{principle.label}</span>
+                <span className="pt-[0.3rem] font-mono text-[11px] text-accent">{principle.label}</span>
 
                 <div>
 
@@ -296,13 +294,13 @@ Most of our clients come from operations, finance or clinical teams who are tire
 
           ) : (
 
-            <div className="team-grid">
+            <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-line min-[700px]:grid-cols-2 min-[1020px]:grid-cols-4">
 
               {team.map((member) => (
 
-                <article className="team-card" key={member.id}>
+                <article className="grid content-start gap-[0.9rem] bg-surface p-6" key={member.id}>
 
-                  <span className="team-card__monogram" aria-hidden="true">
+                  <span className="grid h-12 w-12 place-items-center rounded-full border border-line-strong bg-accent-wash font-mono text-sm tracking-[0.06em] text-accent" aria-hidden="true">
 
                     {initials(member.name)}
 
@@ -310,13 +308,13 @@ Most of our clients come from operations, finance or clinical teams who are tire
 
                   <div>
 
-                    <h3 className="team-card__name">{member.name}</h3>
+                    <h3 className="text-[1.0625rem] font-medium tracking-[-0.015em]">{member.name}</h3>
 
-                    <p className="team-card__role">{member.role}</p>
+                    <p className="mt-[0.15rem] font-mono text-[10px] uppercase tracking-[0.1em] text-fg-3">{member.role}</p>
 
                   </div>
 
-                  <p className="team-card__bio">{member.bio}</p>
+                  <p className="text-sm leading-[1.55] text-fg-2">{member.bio}</p>
 
                   {member.focus.length > 0 ? (
 
@@ -350,55 +348,28 @@ Most of our clients come from operations, finance or clinical teams who are tire
 
 
 
-      {quote ? (
-
-        <section className="section" aria-label="Client quote">
-
-          <div className="container">
-
-              <figure className="quote" style={{ maxWidth: '48rem' }}>
-
-                <Quote size={22} style={{ color: 'var(--accent)', marginBottom: '1rem' }} />
-
-                <blockquote className="quote__text" style={{ maxWidth: '34ch' }}>
-
-                  {quote.quote}
-
-                </blockquote>
-
-                <figcaption className="quote__by">
-
-                  <strong>{quote.author}</strong>
-
-                  <span>{quote.role}</span>
-
-                  <span>{quote.company}</span>
-
-                </figcaption>
-
-              </figure>
-
-          </div>
-
-        </section>
-
-      ) : null}
+      <TestimonialsSection
+        testimonials={testimonials}
+        eyebrow="Client voices"
+        title="What clients say after launch."
+        headingId="about-voices-title"
+      />
 
 
 
       {clients.length > 0 ? (
 
-        <section className="strip" aria-label="Clients">
+        <section className="border-b border-line border-t bg-bg-2 max-[700px]:[&_.strip__inner]:flex-col max-[700px]:[&_.strip__inner]:items-start max-[700px]:[&_.strip__inner]:gap-[0.6rem] max-[700px]:[&_.strip__list]:grid max-[700px]:[&_.strip__list]:grid-cols-2 max-[700px]:[&_.strip__list]:gap-x-4 max-[700px]:[&_.strip__list]:gap-y-[0.4rem] max-[700px]:[&_.strip__list]:w-full max-[700px]:[&_.strip__item+*]:border-l-0 max-[700px]:[&_.strip__item+*]:pl-0" aria-label="Clients">
 
-          <div className="container strip__inner">
+          <div className="container strip__inner flex flex-wrap items-center gap-x-8 gap-y-4 py-[1.15rem] max-[700px]:flex-col max-[700px]:items-start max-[700px]:gap-[0.6rem]">
 
-            <span className="strip__label">In production for</span>
+            <span className="flex-none font-mono text-[10px] uppercase tracking-[0.16em] text-fg-3">In production for</span>
 
-            <ul className="strip__list">
+            <ul className="flex flex-wrap items-center gap-x-[1.75rem] gap-y-[0.75rem]">
 
               {clients.map((client) => (
 
-                <li className="strip__item" key={client.name}>
+                <li className="text-[0.9375rem] font-medium tracking-[-0.01em] text-fg-2 [&+&]:border-l [&+&]:border-line-strong [&+&]:pl-[1.75rem]" key={client.name}>
 
                   {client.name}
 

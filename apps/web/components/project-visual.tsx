@@ -109,9 +109,9 @@ export function ProjectVisual({
   });
 
   return (
-    <div className="project-visual__wrap">
+    <div className="relative overflow-hidden rounded-[inherit] after:pointer-events-none after:absolute after:inset-0 after:bg-[radial-gradient(120%_90%_at_15%_0%,transparent_40%,rgba(0,0,0,0.22)_100%)] after:content-['']">
       <svg
-        className="project-visual"
+        className="block h-auto w-full text-fg-3"
         viewBox="0 0 800 500"
         role="img"
         aria-label={`Schematic cover for ${project.client}, ${project.industry}, ${project.year}`}
@@ -177,11 +177,11 @@ export function ProjectVisual({
           <line x1="470" y1="392" x2="470" y2="466" stroke={palette.line} />
           <line x1="628" y1="392" x2="628" y2="466" stroke={palette.line} />
 
-          <text className="pv-title" x="58" y="424" fill={palette.ink}>
+          <text className="text-[17px] font-medium tracking-[-0.01em]" x="58" y="424" fill={palette.ink}>
             {project.client}
           </text>
           <text
-            className="pv-label"
+            className="font-mono text-xs uppercase tracking-[0.16em]"
             x="58"
             y="446"
             fill={palette.muted}
@@ -191,7 +191,7 @@ export function ProjectVisual({
           </text>
 
           <text
-            className="pv-label"
+            className="font-mono text-xs uppercase tracking-[0.16em]"
             x="486"
             y="416"
             fill={palette.muted}
@@ -200,7 +200,7 @@ export function ProjectVisual({
             Sector
           </text>
           <text
-            className="pv-title"
+            className="text-[17px] font-medium tracking-[-0.01em]"
             x="486"
             y="435"
             fill={palette.ink}
@@ -209,7 +209,7 @@ export function ProjectVisual({
             {project.industry}
           </text>
           <text
-            className="pv-label"
+            className="font-mono text-xs uppercase tracking-[0.16em]"
             x="486"
             y="452"
             fill={palette.muted}
@@ -219,7 +219,7 @@ export function ProjectVisual({
           </text>
 
           <text
-            className="pv-label"
+            className="font-mono text-xs uppercase tracking-[0.16em]"
             x="644"
             y="416"
             fill={palette.muted}
@@ -228,7 +228,7 @@ export function ProjectVisual({
             Year
           </text>
           <text
-            className="pv-title"
+            className="text-[17px] font-medium tracking-[-0.01em]"
             x="644"
             y="439"
             fill={palette.ink}

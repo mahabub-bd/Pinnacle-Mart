@@ -1,0 +1,359 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { adminFetch } from '@/lib/admin-client';
+import { formatDate, formatTaka } from '@/lib/format';
+import { Alert, Loader } from '../icons';
+
+type Tab = 'account' | 'client' | 'expense' | 'catalog';
+
+type AccountLedger = {
+  entries: {
+    date: string;
+    kind: 'INCOME' | 'EXPENSE';
+    reference: string;
+    description: string;
+    debitMinor: number;
+    creditMinor: number;
+    balanceMinor: number;
+  }[];
+  totalInMinor: number;
+  totalOutMinor: number;
+  closingBalanceMinor: number;
+};
+
+type ClientRow = {
+  clientName: string;
+  invoicedMinor: number;
+  collectedMinor: number;
+  outstandingMinor: number;
+  invoiceCount: number;
+  lastActivity: string | null;
+};
+
+type ExpenseRow = {
+  date: string;
+  category: string;
+  description: string;
+  vendor: string | null;
+  amountMinor: number;
+  runningTotalMinor: number;
+};
+
+type CatalogRow = {
+  catalogItemId: string | null;
+  name: string;
+  kind: string;
+  quantitySold: number;
+  revenueMinor: number;
+  purchaseCostMinor: number;
+  marginMinor: number;
+  invoiceCount: number;
+};
+
+const TABS: { key: Tab; label: string }[] = [
+  { key: 'account', label: 'Account' },
+  { key: 'client', label: 'Client' },
+  { key: 'expense', label: 'Expense' },
+  { key: 'catalog', label: 'Catalog' },
+];
+
+export function LedgersView() {
+  const [tab, setTab] = useState<Tab>('account');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [account, setAccount] = useState<AccountLedger | null>(null);
+  const [clients, setClients] = useState<ClientRow[] | null>(null);
+  const [expenses, setExpenses] = useState<{ rows: ExpenseRow[]; totalMinor: number } | null>(null);
+  const [catalog, setCatalog] = useState<CatalogRow[] | null>(null);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const qs = from || to ? `?${new URLSearchParams({ ...(from && { from }), ...(to && { to }) })}` : '';
+      setError('');
+      if (tab === 'account') setAccount(await adminFetch<AccountLedger>(`ledger/account${qs}`));
+      if (tab === 'client') setClients(await adminFetch<ClientRow[]>('ledger/client'));
+      if (tab === 'expense') setExpenses(await adminFetch<{ rows: ExpenseRow[]; totalMinor: number }>(`ledger/expense${qs}`));
+      if (tab === 'catalog') setCatalog(await adminFetch<CatalogRow[]>('ledger/catalog'));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load the ledger.');
+    }
+  }, [tab, from, to]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <section>
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[clamp(1.5rem,2.4vw,1.95rem)] leading-[1.05] tracking-[-0.03em]">Ledgers</h1>
+          <p className="mt-1.5 max-w-[62ch] text-sm text-fg-3">
+            Chronological registers of everything financial: money in and out, per-client statements,
+            the expense register and item-wise sales.
+          </p>
+        </div>
+        {(tab === 'account' || tab === 'expense') && (
+          <div className="flex items-center gap-2">
+            <label className="field">
+              <span className="field__label">From</span>
+              <input className="input h-9 min-h-0" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+            </label>
+            <label className="field">
+              <span className="field__label">To</span>
+              <input className="input h-9 min-h-0" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+            </label>
+            {from || to ? (
+              <button
+                type="button"
+                className="btn btn--quiet btn--sm mt-auto"
+                onClick={() => {
+                  setFrom('');
+                  setTo('');
+                }}
+              >
+                Clear
+              </button>
+            ) : null}
+          </div>
+        )}
+      </header>
+
+      <div className="tabs mb-6" role="tablist" aria-label="Ledger type">
+        {TABS.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            role="tab"
+            className="tab"
+            aria-selected={tab === item.key}
+            onClick={() => setTab(item.key)}
+          >
+            {item.label} ledger
+          </button>
+        ))}
+      </div>
+
+      {error ? (
+        <div className="mb-4 flex items-center gap-2 rounded-lg border border-danger-wash bg-danger-wash px-3.5 py-3 text-sm text-danger">
+          <Alert size={18} /> {error}
+        </div>
+      ) : null}
+
+      {tab === 'account' ? (
+        account ? (
+          <AccountTable ledger={account} />
+        ) : (
+          <Loading />
+        )
+      ) : null}
+
+      {tab === 'client' ? clients ? <ClientTable rows={clients} /> : <Loading /> : null}
+      {tab === 'expense' ? expenses ? <ExpenseTable data={expenses} /> : <Loading /> : null}
+      {tab === 'catalog' ? catalog ? <CatalogTable rows={catalog} /> : <Loading /> : null}
+    </section>
+  );
+}
+
+function Loading() {
+  return (
+    <div className="flex items-center gap-2 py-10 text-sm text-fg-3">
+      <Loader size={18} /> Loading…
+    </div>
+  );
+}
+
+function AccountTable({ ledger }: { ledger: AccountLedger }) {
+  return (
+    <>
+      <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
+        <SummaryTile label="Money in" value={formatTaka(ledger.totalInMinor)} tone="good" />
+        <SummaryTile label="Money out" value={formatTaka(ledger.totalOutMinor)} tone="bad" />
+        <SummaryTile label="Closing balance" value={formatTaka(ledger.closingBalanceMinor)} tone="neutral" />
+      </div>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Reference</th>
+              <th>Description</th>
+              <th>In (৳)</th>
+              <th>Out (৳)</th>
+              <th>Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ledger.entries.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="text-sm text-fg-3">
+                  No entries in this period.
+                </td>
+              </tr>
+            ) : (
+              ledger.entries.map((entry, index) => (
+                <tr key={index}>
+                  <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{formatDate(entry.date)}</td>
+                  <td>
+                    <span className={`badge ${entry.kind === 'INCOME' ? 'badge--won' : 'badge--lost'}`}>
+                      {entry.kind}
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap font-mono text-xs text-fg-3">{entry.reference}</td>
+                  <td>{entry.description}</td>
+                  <td className="whitespace-nowrap font-mono text-xs tabular-nums text-green-700">
+                    {entry.debitMinor ? formatTaka(entry.debitMinor) : '—'}
+                  </td>
+                  <td className="whitespace-nowrap font-mono text-xs tabular-nums text-red-700">
+                    {entry.creditMinor ? formatTaka(entry.creditMinor) : '—'}
+                  </td>
+                  <td className="whitespace-nowrap font-mono text-xs tabular-nums">{formatTaka(entry.balanceMinor)}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+function ClientTable({ rows }: { rows: ClientRow[] }) {
+  if (rows.length === 0) {
+    return <p className="text-sm text-fg-3">No invoices yet, so no client statements.</p>;
+  }
+  return (
+    <div className="table-wrap">
+      <table className="table">
+        <thead>
+          <tr>
+            <th>Client</th>
+            <th>Invoices</th>
+            <th>Invoiced</th>
+            <th>Collected</th>
+            <th>Outstanding</th>
+            <th>Last activity</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.clientName}>
+              <td>
+                <p className="block font-medium leading-[1.35] text-fg">{row.clientName}</p>
+              </td>
+              <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{row.invoiceCount}</td>
+              <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{formatTaka(row.invoicedMinor)}</td>
+              <td className="whitespace-nowrap font-mono text-xs tabular-nums text-green-700">{formatTaka(row.collectedMinor)}</td>
+              <td className={`whitespace-nowrap font-mono text-xs tabular-nums ${row.outstandingMinor > 0 ? 'font-semibold text-red-700' : 'text-fg-3'}`}>
+                {formatTaka(row.outstandingMinor)}
+              </td>
+              <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">
+                {row.lastActivity ? formatDate(row.lastActivity) : '—'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function ExpenseTable({ data }: { data: { rows: ExpenseRow[]; totalMinor: number } }) {
+  return (
+    <>
+      <p className="mb-4 text-sm text-fg-3">
+        Total in period: <strong className="font-semibold text-fg">{formatTaka(data.totalMinor)}</strong>
+      </p>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Category</th>
+              <th>Description</th>
+              <th>Amount</th>
+              <th>Running total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.rows.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="text-sm text-fg-3">
+                  No expenses in this period. Record them on the Expenses page.
+                </td>
+              </tr>
+            ) : (
+              data.rows.map((row, index) => (
+                <tr key={index}>
+                  <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{formatDate(row.date)}</td>
+                  <td>
+                    <span className="badge">{row.category}</span>
+                  </td>
+                  <td>{row.description}</td>
+                  <td className="whitespace-nowrap font-mono text-xs tabular-nums text-red-700">{formatTaka(row.amountMinor)}</td>
+                  <td className="whitespace-nowrap font-mono text-xs tabular-nums">{formatTaka(row.runningTotalMinor)}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+function CatalogTable({ rows }: { rows: CatalogRow[] }) {
+  if (rows.length === 0) {
+    return <p className="text-sm text-fg-3">No invoice line items yet. Add catalog items to invoices to populate this ledger.</p>;
+  }
+  return (
+    <div className="table-wrap">
+      <table className="table">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Qty sold</th>
+            <th>Revenue</th>
+            <th>Purchase cost</th>
+            <th>Margin</th>
+            <th>Invoices</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.catalogItemId ?? row.name}>
+              <td>
+                <p className="block font-medium leading-[1.35] text-fg">{row.name}</p>
+                <p className="mt-[0.1rem] block text-xs leading-[1.4] text-fg-3">
+                  {row.kind === 'UNLINKED' ? 'Not linked to catalog' : row.kind.toLowerCase()}
+                </p>
+              </td>
+              <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{row.quantitySold}</td>
+              <td className="whitespace-nowrap font-mono text-xs tabular-nums">{formatTaka(row.revenueMinor)}</td>
+              <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">
+                {row.purchaseCostMinor ? formatTaka(row.purchaseCostMinor) : '—'}
+              </td>
+              <td className={`whitespace-nowrap font-mono text-xs font-semibold tabular-nums ${row.marginMinor >= 0 ? 'text-green-700' : 'text-red-700'}`}>
+                {formatTaka(row.marginMinor)}
+              </td>
+              <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{row.invoiceCount}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function SummaryTile({ label, value, tone }: { label: string; value: string; tone: 'good' | 'bad' | 'neutral' }) {
+  const toneColor = tone === 'good' ? 'text-green-700' : tone === 'bad' ? 'text-red-700' : '';
+  return (
+    <div className="grid gap-1 rounded-xl border border-line p-4">
+      <span className="text-xs font-semibold uppercase tracking-wider text-fg-3">{label}</span>
+      <span className={`text-[22px] font-bold tabular-nums ${toneColor}`}>{value}</span>
+    </div>
+  );
+}

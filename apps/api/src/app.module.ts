@@ -13,6 +13,7 @@ import { TestimonialsModule } from './modules/testimonials/testimonials.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';import { ClientsModule } from './modules/clients/clients.module';
+import { InvoicesModule } from './modules/invoices/invoices.module';
 import { HealthController } from './health.controller';
 
 @Module({
@@ -33,6 +34,7 @@ import { HealthController } from './health.controller';
     SettingsModule,
     UploadsModule,
     DashboardModule,
+    InvoicesModule,
   ],
   controllers: [HealthController],
   providers: [

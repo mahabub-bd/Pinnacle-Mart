@@ -1,3 +1,51 @@
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css";
+
+/* Dark theme is toggled via the data-theme attribute, not a .dark class. */
+/* Layer order matters: base (resets) must rank below components (primitives),
+   otherwise `* { margin: 0 }` would override every component margin. */
+@layer theme, base, components, utilities;
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@import "./site-primitives.css";
+
+/* Brand tokens exposed as Tailwind utilities. `inline` keeps utilities
+   referencing the existing CSS variables so dark theme keeps working. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-2: var(--bg-2);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-accent-wash: var(--accent-wash);
+  --color-accent-fill: var(--accent-fill);
+  --color-accent-bright: var(--accent-bright);
+  --color-deep: var(--deep);
+  --color-deep-2: var(--deep-2);
+  --color-deep-fg: var(--deep-fg);
+  --color-deep-fg-2: var(--deep-fg-2);
+  --color-deep-line: var(--deep-line);
+  --color-danger: var(--danger);
+  --color-danger-wash: var(--danger-wash);
+  --color-warn: var(--warn);
+  --color-warn-wash: var(--warn-wash);
+  --color-ok: var(--ok);
+  --color-ok-wash: var(--ok-wash);
+  --color-overlay: var(--overlay);
+  --font-mono: var(--font-mono-stack);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius-lg);
+}
+
+
 /* ==========================================================================
    Pinnacle Mart â€” design tokens
    Palette is derived from the brand mark: signal green against graphite.
@@ -123,8 +171,13 @@
   box-sizing: border-box;
 }
 
-* {
-  margin: 0;
+/* Layered so @layer component styles (admin/site primitives built with
+   Tailwind @apply) can win margins over this reset — unlayered globals
+   rules still outrank it exactly as before. */
+@layer base {
+  * {
+    margin: 0;
+  }
 }
 
 html {

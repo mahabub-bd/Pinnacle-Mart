@@ -20,11 +20,11 @@ export default async function ServicesPage() {
 
   return (
     <>
-      <header className="masthead">
+      <header className="border-b border-line py-[clamp(2rem,4vw,3rem)] pt-[clamp(3rem,6vw,5rem)]">
         <div className="container">
           <p className="eyebrow">Services</p>
-          <h1 className="masthead__title">{numberToWord(services.length)} ways we get involved.</h1>
-          <p className="masthead__lede">
+          <h1 className="mt-4 max-w-[24ch] text-[clamp(2.25rem,5vw,3.8rem)] leading-none tracking-[-0.038em]">{numberToWord(services.length)} ways we get involved.</h1>
+          <p className="mt-[1.25rem] max-w-[56ch] text-[clamp(1rem,1.35vw,1.125rem)] leading-[1.55] text-fg-2">
             Most engagements start with one of these and grow into two. We scope the first slice in
             writing, price it, and tell you what we would leave out.
           </p>
@@ -55,7 +55,7 @@ export default async function ServicesPage() {
               <h2 className="section-title">The parts that are not optional.</h2>
             </div>
           </div>
-          <div className="principle-grid">
+          <div className="grid border-t border-line min-[760px]:grid-cols-2 min-[760px]:gap-x-12">
             {[
               {
                 title: 'A written scope before a contract',
@@ -74,7 +74,7 @@ export default async function ServicesPage() {
                 copy: 'One consultant owns the relationship from discovery through support. No handoff to a queue.',
               },
             ].map((item) => (
-              <div className="principle" key={item.title} style={{ gridTemplateColumns: '1.5rem 1fr' }}>
+              <div className="grid grid-cols-[2.5rem_1fr] gap-4 border-b border-line py-6" key={item.title} style={{ gridTemplateColumns: '1.5rem 1fr' }}>
                 <Check size={16} style={{ color: 'var(--accent)', marginTop: '0.25rem' }} />
                 <div>
                   <h3>{item.title}</h3>

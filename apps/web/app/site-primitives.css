@@ -1,0 +1,270 @@
+/* Site primitives — shared public-site classes (layout, buttons, forms),
+   implemented with Tailwind @apply against the brand tokens in globals.css. */
+
+@layer components {
+  /* layout */
+  .container {
+    @apply mx-auto w-full max-w-[var(--maxw)] px-[var(--gutter)];
+  }
+  .section {
+    @apply border-t border-line py-[clamp(3.5rem,6.5vw,6rem)] [scroll-margin-top:5rem];
+  }
+  .section--flush {
+    @apply border-t-0;
+  }
+  .section--tight {
+    @apply py-[clamp(3rem,5vw,4.5rem)];
+  }
+  .section-head {
+    @apply mb-[clamp(2rem,4vw,3.5rem)] flex flex-wrap items-end justify-between gap-x-12 gap-y-6;
+  }
+  .section-title {
+    @apply max-w-[22ch] text-[clamp(1.75rem,3.4vw,2.6rem)] leading-[1.05] tracking-[-0.03em];
+  }
+  .eyebrow {
+    @apply inline-flex items-center gap-[0.6rem] font-mono text-[11px] font-medium uppercase leading-[1.4] tracking-[0.14em] text-fg-3 before:h-1.5 before:w-1.5 before:flex-none before:rounded-full before:bg-accent before:content-[''];
+  }
+  .eyebrow--plain::before {
+    @apply hidden;
+  }
+  .mono {
+    @apply font-mono text-xs tracking-[0.02em] tabular-nums text-fg-3;
+  }
+  .muted {
+    @apply text-fg-3;
+  }
+  .lede {
+    @apply max-w-[58ch] text-[clamp(1.0625rem,1.4vw,1.25rem)] leading-[1.55] text-fg-2;
+  }
+  .rule {
+    @apply h-px border-0 bg-line;
+  }
+  .skip-link {
+    @apply absolute left-4 top-[-4rem] z-[100] rounded-[4px] bg-accent px-4 py-[0.6rem] text-sm text-accent-contrast transition-[top] focus-visible:top-3;
+  }
+
+  /* buttons */
+  .btn {
+    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-[0.6rem] whitespace-nowrap rounded-[4px] border border-transparent px-5 text-[0.9375rem] font-medium leading-none tracking-[0.005em] transition-colors active:translate-y-px disabled:cursor-not-allowed disabled:opacity-55 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:transition-transform;
+  }
+  .btn:hover svg.arrow {
+    @apply translate-x-[3px];
+  }
+  .btn--primary {
+    @apply border-[var(--accent-fill)] bg-[var(--accent-fill)] text-accent-contrast;
+  }
+  .btn--primary:hover {
+    @apply border-[color-mix(in_oklab,var(--accent-fill)_88%,black)] bg-[color-mix(in_oklab,var(--accent-fill)_88%,black)] dark:border-accent-bright dark:bg-accent-bright;
+  }
+  .btn--ghost {
+    @apply border-line-strong bg-transparent text-fg hover:border-fg-3 hover:bg-surface;
+  }
+  .btn--quiet {
+    @apply border-line bg-surface text-fg hover:border-line-strong hover:bg-surface-2;
+  }
+  .btn--danger {
+    @apply border-danger bg-danger text-white;
+  }
+  .btn--sm {
+    @apply min-h-8 px-[0.9rem] text-sm;
+  }
+  .btn--lg {
+    @apply min-h-10 px-6;
+  }
+  .btn--block {
+    @apply w-full;
+  }
+
+  .icon-btn {
+    @apply inline-flex h-10 w-10 items-center justify-center rounded-[4px] border border-line bg-transparent text-fg-2 transition-colors hover:border-line-strong hover:bg-surface hover:text-fg [&_svg]:h-[1.125rem] [&_svg]:w-[1.125rem];
+  }
+  .text-link {
+    @apply inline-flex items-center gap-[0.45rem] border-b border-line-strong pb-[0.15rem] text-[0.9375rem] font-medium text-fg transition-colors hover:border-accent hover:text-accent [&_svg]:h-[0.9rem] [&_svg]:w-[0.9rem] [&_svg]:transition-transform;
+  }
+  .text-link:hover svg {
+    @apply translate-x-[3px];
+  }
+  .tag {
+    @apply inline-flex items-center whitespace-nowrap rounded-[3px] border border-line bg-surface px-2 py-[0.2rem] font-mono text-[11px] tracking-[0.04em] text-fg-2;
+  }
+  .tag-list {
+    @apply flex flex-wrap gap-[0.4rem];
+  }
+
+  /* forms */
+  .form {
+    @apply grid gap-[1.1rem];
+  }
+  .form__row {
+    @apply grid gap-[1.1rem] sm:grid-cols-2;
+  }
+  .field {
+    /* content-start keeps rows at natural height — otherwise a taller grid
+       neighbour (e.g. a field with a hint line) stretches sibling inputs. */
+    @apply grid min-w-0 content-start gap-[0.4rem];
+  }
+  .field__label {
+    @apply font-mono text-[10px] uppercase tracking-[0.12em] text-fg-2 [&_span]:text-accent;
+  }
+  .field__hint {
+    @apply text-xs leading-[1.45] text-fg-3;
+  }
+  .field__error {
+    @apply flex items-start gap-[0.35rem] text-xs leading-[1.45] text-danger [&_svg]:mt-[0.15rem] [&_svg]:h-[0.85rem] [&_svg]:w-[0.85rem] [&_svg]:flex-none;
+  }
+  .input,
+  .textarea,
+  .select {
+    @apply min-h-10 w-full rounded-[4px] border border-line-strong bg-surface px-3 py-[0.6rem] text-[0.9375rem] leading-[1.45] text-fg transition-colors placeholder:opacity-75 placeholder:text-fg-3 hover:border-fg-3 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent aria-invalid:border-danger aria-invalid:bg-danger-wash;
+  }
+  .textarea {
+    @apply min-h-[7rem] resize-y;
+  }
+  .select {
+    @apply appearance-none pr-[2.2rem];
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: calc(100% - 1.1rem) 55%, calc(100% - 0.8rem) 55%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+  }
+  .form__actions {
+    @apply mt-[0.35rem] flex flex-wrap items-center gap-4;
+  }
+  .form__note {
+    @apply max-w-[34ch] text-xs leading-[1.5] text-fg-3;
+  }
+  .form-alert {
+    @apply flex items-start gap-[0.6rem] rounded-[4px] border border-danger bg-danger-wash px-[0.9rem] py-[0.8rem] text-sm leading-[1.45] text-danger [&_svg]:mt-[0.15rem] [&_svg]:h-4 [&_svg]:w-4 [&_svg]:flex-none;
+  }
+  .form-success {
+    @apply grid justify-items-start gap-[0.85rem] rounded-lg border border-line bg-surface p-[clamp(1.5rem,4vw,2.5rem)];
+  }
+  .form-success__icon {
+    @apply grid h-10 w-10 place-items-center rounded-full bg-accent-wash text-accent;
+  }
+  .image-field__preview {
+    @apply mb-2 block h-[120px] w-full max-w-[220px] rounded-lg border border-line object-cover;
+  }
+  .image-field__row {
+    @apply flex gap-2 [&_.input]:min-w-0 [&_.input]:flex-1;
+  }
+  .image-field__upload {
+    @apply inline-flex cursor-pointer items-center self-stretch whitespace-nowrap aria-disabled:pointer-events-none aria-disabled:opacity-60;
+  }
+  .empty-state {
+    @apply grid justify-items-start gap-3 rounded-lg border border-dashed border-line-strong bg-surface p-[clamp(2rem,5vw,3rem)] [&_h3]:text-[1.125rem] [&_p]:max-w-[42ch] [&_p]:text-sm [&_p]:text-fg-3;
+  }
+}
+
+@layer components {
+  .nav-trigger {
+    @apply inline-flex items-center gap-[0.35rem] [&_svg]:transition-transform;
+  }
+  .nav-trigger[aria-expanded='true'],
+  .nav-trigger[data-active='true'] {
+    @apply bg-surface text-fg;
+  }
+  .nav-trigger[aria-expanded='true'] svg {
+    @apply rotate-180;
+  }
+}
+
+/* ── Complex decorations kept as plain CSS ───────────────────────────────
+   These lean on color-mix(), per-element custom properties (--tech-color)
+   and multi-step pseudo-element drawing that would be unreadable as
+   arbitrary-value utilities. Structure around them is utility-based. */
+
+@layer components {
+  .hp-field {
+    @apply absolute -left-[9999px] h-px w-px overflow-hidden;
+  }
+
+  .hero-stack {
+    @apply relative rounded-[14px] border border-deep-line backdrop-blur-[10px] [box-shadow:0_36px_90px_-50px_rgba(0,0,0,0.9)];
+    padding: clamp(1.15rem, 2vw, 1.6rem);
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.02) 60%, rgba(255, 255, 255, 0.045));
+  }
+  .hero-stack::before,
+  .hero-stack::after {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+    border: solid color-mix(in oklab, var(--accent-bright) 55%, transparent);
+  }
+  .hero-stack::before {
+    top: -1px;
+    left: -1px;
+    border-width: 1px 0 0 1px;
+    border-top-left-radius: 14px;
+  }
+  .hero-stack::after {
+    right: -1px;
+    bottom: -1px;
+    border-width: 0 1px 1px 0;
+    border-bottom-right-radius: 14px;
+  }
+  .hero-stack__status {
+    @apply inline-flex items-center rounded-full border px-[0.55rem] py-[0.25rem] tracking-[0.1em] text-accent-bright;
+    border-color: color-mix(in oklab, var(--accent-bright) 32%, transparent);
+    background: color-mix(in oklab, var(--accent-bright) 12%, transparent);
+  }
+  .hero-stack__tier {
+    @apply relative grid grid-cols-[2.2rem_minmax(0,1fr)] gap-[0.7rem] rounded-[10px] border border-deep-line px-[0.7rem] py-[0.55rem] transition-[transform,border-color,background-color] duration-[220ms];
+    background: rgba(255, 255, 255, 0.035);
+  }
+  .hero-stack__tier + .hero-stack__tier::before {
+    content: '';
+    position: absolute;
+    top: -0.4rem;
+    left: 1.8rem;
+    width: 1px;
+    height: 0.4rem;
+    background: color-mix(in oklab, var(--accent-bright) 45%, var(--deep-line));
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hero-stack__tier:hover {
+      transform: translateX(4px);
+      border-color: color-mix(in oklab, var(--accent-bright) 40%, transparent);
+      background: rgba(255, 255, 255, 0.06);
+    }
+  }
+  .hero-stack__icon {
+    @apply grid h-[2.2rem] w-[2.2rem] place-items-center rounded-[7px] border text-accent-bright [&_svg]:h-[0.95rem] [&_svg]:w-[0.95rem];
+    border-color: color-mix(in oklab, var(--accent-bright) 28%, transparent);
+    background: color-mix(in oklab, var(--accent-bright) 12%, transparent);
+  }
+
+  .tech-chip {
+    @apply inline-flex items-center gap-[0.55rem] rounded-[7px] border border-line bg-surface px-[0.7rem] py-[0.35rem] pl-[0.4rem] text-[0.84375rem] leading-none text-fg-2 transition-colors duration-[180ms];
+  }
+  .tech-chip:hover {
+    @apply bg-surface-2 text-fg;
+    border-color: color-mix(in oklab, var(--tech-color, var(--accent)) 42%, var(--line));
+  }
+  [data-theme='dark'] .tech-chip:hover {
+    border-color: color-mix(in oklab, var(--tech-color-dark, var(--tech-color, var(--accent))) 45%, var(--line));
+  }
+  .tech-chip__logo {
+    --tech-active: var(--tech-color, var(--fg-3));
+    @apply grid h-[1.85rem] w-[1.85rem] place-items-center rounded-[5px] transition-[color,background-color,transform] duration-[180ms] [&_svg]:h-[1.2rem] [&_svg]:w-[1.2rem];
+    background: color-mix(in oklab, var(--tech-active) 13%, var(--surface-2));
+    color: var(--tech-active);
+  }
+  [data-theme='dark'] .tech-chip__logo {
+    --tech-active: var(--tech-color-dark, var(--tech-color, var(--fg-3)));
+    background: color-mix(in oklab, var(--tech-active) 16%, var(--surface-3));
+  }
+  .tech-chip:hover .tech-chip__logo {
+    background: color-mix(in oklab, var(--tech-active, var(--accent)) 22%, var(--surface-2));
+    color: var(--tech-active, var(--accent));
+    transform: scale(1.04);
+  }
+
+  @keyframes menu-in {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+  }
+}

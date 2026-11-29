@@ -171,3 +171,118 @@ model Client {
 
   @@index([published, order])
 }
+
+// ── Accounting ──────────────────────────────────────────────────────────────
+// All money amounts are stored as integer minor units (poisha for BDT —
+// 1/100 of a taka). Never store floats.
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PARTIALLY_PAID
+  PAID
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  CARD
+  MOBILE_WALLET
+  OTHER
+}
+
+enum ExpenseCategory {
+  SALARY
+  SOFTWARE
+  MARKETING
+  INFRASTRUCTURE
+  OFFICE
+  TRAVEL
+  OTHER
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  number        String        @unique // INV-2026-0001
+  clientName    String
+  clientEmail   String?
+  clientPhone   String?
+  clientAddress String?
+  status        InvoiceStatus @default(DRAFT)
+  issueDate     DateTime      @default(now())
+  dueDate       DateTime
+  taxRate       Int           @default(0) // percent, 0–100 (VAT)
+  discountMinor Int           @default(0)
+  notes         String?       @db.Text
+  items         InvoiceItem[]
+  payments      Payment[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([status, issueDate])
+  @@index([dueDate])
+}
+
+model InvoiceItem {
+  id             String      @id @default(cuid())
+  invoice        Invoice     @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  invoiceId      String
+  catalogItemId  String?
+  description    String
+  quantity       Int         @default(1)
+  unitPriceMinor Int
+  order          Int         @default(0)
+
+  @@index([invoiceId])
+  @@index([catalogItemId])
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  invoice     Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  invoiceId   String
+  amountMinor Int
+  method      PaymentMethod @default(BANK_TRANSFER)
+  reference   String?
+  note        String?       @db.Text
+  paidAt      DateTime      @default(now())
+  createdAt   DateTime      @default(now())
+
+  @@index([invoiceId, paidAt])
+}
+
+model Expense {
+  id          String          @id @default(cuid())
+  category    ExpenseCategory @default(OTHER)
+  description String
+  vendor      String?
+  amountMinor Int
+  spentAt     DateTime        @default(now())
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([spentAt])
+  @@index([category])
+}
+
+enum CatalogKind {
+  SERVICE
+  PRODUCT
+}
+
+model CatalogItem {
+  id                String      @id @default(cuid())
+  name              String
+  kind              CatalogKind @default(SERVICE)
+  category          String?
+  unit              String?
+  salePriceMinor    Int
+  purchasePriceMinor Int       @default(0)
+  notes             String?     @db.Text
+  active            Boolean     @default(true)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@index([kind, active])
+}

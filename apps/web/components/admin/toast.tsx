@@ -44,7 +44,7 @@ export function Toast({ toast, onClose }: { toast: ToastState; onClose: () => vo
         type="button"
         onClick={onClose}
         aria-label="Dismiss notification"
-        style={{ marginLeft: 'auto', color: 'inherit', opacity: 0.7 }}
+        className="ml-auto opacity-70"
       >
         <Close size={14} />
       </button>

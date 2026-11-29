@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { adminFetch } from '@/lib/admin-client';
 import { fromTagString } from '@/lib/format';
-import { Alert, Check, Close, Loader, Pencil, Plus, Search, Trash } from '../icons';
+import { Alert, Check, Close, Loader, Pencil, Plus, Trash } from '../icons';
+import { AdminModal } from './modal';
+import { AdminListToolbar } from './list-toolbar';
 import { Toast, useToast } from './toast';
 
 export type FieldDef = {
@@ -253,45 +255,25 @@ export function ResourceManager({
 
   return (
     <>
-      <div className="page-head">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 [&_h1]:text-[clamp(1.5rem,2.4vw,1.95rem)] [&_h1]:leading-[1.05] [&_h1]:tracking-[-0.03em] [&_p]:mt-[0.35rem] [&_p]:max-w-[62ch] [&_p]:text-sm [&_p]:text-fg-3">
         <div>
           <h1>{title}</h1>
           <p>{subtitle}</p>
         </div>
-        <div className="page-head__actions">
-          <button type="button" className="btn btn--primary btn--sm" onClick={openCreate}>
-            <Plus size={16} />
-            {createLabel}
+        <div className="flex items-center gap-2">
+          <button type="button" className="btn btn--primary" onClick={openCreate}>
+            <Plus size={16} /> {createLabel}
           </button>
         </div>
       </div>
 
-      <div className="toolbar">
-        <div className="search">
-          <Search size={16} />
-          <label className="sr-only" htmlFor={`search-${resource}`}>
-            Search {title.toLowerCase()}
-          </label>
-          <input
-            id={`search-${resource}`}
-            className="input"
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={`Search ${title.toLowerCase()}…`}
-          />
-        </div>
-        {items ? (
-          <span className="mono" style={{ fontSize: '0.6875rem' }}>
-            {filtered.length} of {items.length}
-          </span>
-        ) : null}
-        {search ? (
-          <button type="button" className="btn btn--quiet btn--sm" onClick={() => setSearch('')}>
-            Clear search
-          </button>
-        ) : null}
-      </div>
+      <AdminListToolbar
+        search={search}
+        onSearchChange={setSearch}
+        searchLabel={`Search ${title.toLowerCase()}`}
+        placeholder={`Search ${title.toLowerCase()}…`}
+        resultCount={items ? { visible: filtered.length, total: items.length } : undefined}
+      />
 
       <div className="panel">
         {error ? (
@@ -300,7 +282,7 @@ export function ResourceManager({
               <Alert size={16} />
               <span>{error}</span>
             </div>
-            <button type="button" className="btn btn--quiet btn--sm" onClick={() => void load()} style={{ marginTop: '0.75rem' }}>
+            <button type="button" className="btn btn--quiet btn--sm mt-3" onClick={() => void load()}>
               Try again
             </button>
           </div>
@@ -341,7 +323,7 @@ export function ResourceManager({
                       {column.label}
                     </th>
                   ))}
-                  <th scope="col" style={{ textAlign: 'right' }}>
+                  <th scope="col" className="text-right">
                     Actions
                   </th>
                 </tr>
@@ -383,41 +365,20 @@ export function ResourceManager({
       </div>
 
       {dialog ? (
-        <div
-          className="dialog-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !saving) setDialog(null);
+        <AdminModal
+          title={dialog.mode === 'edit' ? `Edit ${singular.toLowerCase()}` : createLabel}
+          subtitle={
+            dialog.mode === 'edit'
+              ? 'Changes appear on the website as soon as they are saved.'
+              : `Add a new ${singular.toLowerCase()} to the website.`
+          }
+          onClose={() => {
+            if (!saving) setDialog(null);
           }}
+          size={wide ? 'lg' : 'md'}
+          labelledBy="resource-dialog-title"
         >
-          <div
-            className={`dialog ${wide ? 'dialog--wide' : ''}`}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="resource-dialog-title"
-          >
-            <div className="dialog__head">
-              <div>
-                <h2 className="dialog__title" id="resource-dialog-title">
-                  {dialog.mode === 'edit' ? `Edit ${singular.toLowerCase()}` : createLabel}
-                </h2>
-                <p className="dialog__sub">
-                  {dialog.mode === 'edit'
-                    ? 'Changes appear on the website as soon as they are saved.'
-                    : `Add a new ${singular.toLowerCase()} to the website.`}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="icon-action"
-                aria-label="Close dialog"
-                onClick={() => setDialog(null)}
-                disabled={saving}
-              >
-                <Close />
-              </button>
-            </div>
-
-            <form onSubmit={save} noValidate style={{ display: 'contents' }}>
+            <form onSubmit={save} noValidate className="contents">
               <div className="dialog__body">
                 {formError ? (
                   <div className="form-alert" role="alert">
@@ -432,7 +393,7 @@ export function ResourceManager({
                     const invalid = Boolean(formErrors[field.name]);
                     return (
                       <div
-                        className={`field ${field.full || field.type === 'textarea' || field.type === 'tags' ? 'field--full' : ''}`}
+                        className={`field ${field.full || field.type === "textarea" || field.type === "tags" ? "sm:col-span-2" : ""}`}
                         key={field.name}
                       >
                         <label className="field__label" htmlFor={id}>
@@ -441,16 +402,16 @@ export function ResourceManager({
                         </label>
 
                         {field.type === 'image' ? (
-                          <div className="image-field">
+                          <div className="grid gap-2">
                             {form[field.name] ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
-                                className="image-field__preview"
+                                className="mb-2 block h-[120px] w-full max-w-[220px] rounded-lg border border-line object-cover"
                                 src={String(form[field.name])}
                                 alt=""
                               />
                             ) : null}
-                            <div className="image-field__row">
+                            <div className="flex gap-2 [&_.input]:min-w-0 [&_.input]:flex-1">
                               <input
                                 id={id}
                                 className="input"
@@ -463,7 +424,7 @@ export function ResourceManager({
                                 aria-invalid={invalid}
                                 aria-describedby={field.help ? `${id}-help` : undefined}
                               />
-                              <label className="btn btn--secondary image-field__upload" aria-disabled={uploadingField === field.name}>
+                              <label className="btn btn--secondary inline-flex cursor-pointer items-center self-stretch whitespace-nowrap aria-disabled:pointer-events-none aria-disabled:opacity-60" aria-disabled={uploadingField === field.name}>
                                 {uploadingField === field.name ? 'Uploading…' : 'Upload'}
                                 <input
                                   type="file"
@@ -581,51 +542,39 @@ export function ResourceManager({
                 </div>
               </div>
             </form>
-          </div>
-        </div>
+        </AdminModal>
       ) : null}
 
       {confirm ? (
-        <div
-          className="dialog-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !deleting) setConfirm(null);
+        <AdminModal
+          title={`Delete this ${singular.toLowerCase()}?`}
+          subtitle={`“${confirm.title ?? confirm.name}” will be removed from the website. This cannot be undone.`}
+          onClose={() => {
+            if (!deleting) setConfirm(null);
           }}
-        >
-          <div
-            className="dialog dialog--sm"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="delete-title"
-            aria-describedby="delete-copy"
-          >
-            <div className="dialog__head">
-              <div>
-                <h2 className="dialog__title" id="delete-title">
-                  Delete this {singular.toLowerCase()}?
-                </h2>
-                <p className="dialog__sub" id="delete-copy">
-                  “{confirm.title ?? confirm.name}” will be removed from the website. This cannot be
-                  undone.
-                </p>
-              </div>
-            </div>
-            <div className="dialog__foot">
-              <button
-                type="button"
-                className="btn btn--quiet btn--sm"
-                onClick={() => setConfirm(null)}
-                disabled={deleting}
-              >
-                Keep it
-              </button>
-              <button type="button" className="btn btn--danger btn--sm" onClick={remove} disabled={deleting}>
-                {deleting ? <Loader size={15} /> : <Trash size={15} />}
-                {deleting ? 'Deleting…' : 'Delete'}
-              </button>
-            </div>
-          </div>
-        </div>
+          size="sm"
+          labelledBy="delete-title"
+          footer={
+          <>
+            <button
+              type="button"
+              className="btn btn--quiet btn--sm"
+              onClick={() => setConfirm(null)}
+              disabled={deleting}
+            >
+              Keep it
+            </button>
+            <button type="button" className="btn btn--danger btn--sm ml-auto" onClick={remove} disabled={deleting}>
+              {deleting ? <Loader size={15} /> : <Trash size={15} />}
+              {deleting ? 'Deleting…' : 'Delete'}
+            </button>
+          </>
+        }
+      >
+          <p className="text-sm leading-[1.6] text-fg-2">
+            The removal is permanent and takes effect on the website immediately.
+          </p>
+        </AdminModal>
       ) : null}
 
       <Toast toast={toast} onClose={clear} />

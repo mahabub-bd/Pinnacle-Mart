@@ -1,0 +1,221 @@
+import { Injectable } from '@nestjs/common';
+import { InvoiceStatus } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.service';
+import { computeTotals } from './invoices.service';
+
+export interface LedgerEntry {
+  date: string;
+  kind: 'INCOME' | 'EXPENSE';
+  reference: string;
+  description: string;
+  /** Money in, minor units. */
+  debitMinor: number;
+  /** Money out, minor units. */
+  creditMinor: number;
+  balanceMinor: number;
+}
+
+export interface AccountLedger {
+  entries: LedgerEntry[];
+  totalInMinor: number;
+  totalOutMinor: number;
+  closingBalanceMinor: number;
+}
+
+export interface ClientLedgerRow {
+  clientName: string;
+  invoicedMinor: number;
+  collectedMinor: number;
+  outstandingMinor: number;
+  invoiceCount: number;
+  lastActivity: string | null;
+}
+
+export interface ExpenseLedgerRow {
+  date: string;
+  category: string;
+  description: string;
+  vendor: string | null;
+  amountMinor: number;
+  runningTotalMinor: number;
+}
+
+export interface CatalogLedgerRow {
+  catalogItemId: string | null;
+  name: string;
+  kind: string;
+  quantitySold: number;
+  revenueMinor: number;
+  purchaseCostMinor: number;
+  marginMinor: number;
+  invoiceCount: number;
+}
+
+const range = (from?: string, to?: string) => ({
+  gte: from ? new Date(`${from}T00:00:00Z`) : undefined,
+  lte: to ? new Date(`${to}T23:59:59Z`) : undefined,
+});
+
+@Injectable()
+export class LedgerService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Money in (payments) and money out (expenses) in one register. */
+  async accountLedger(from?: string, to?: string): Promise<AccountLedger> {
+    const [payments, expenses] = await Promise.all([
+      this.prisma.payment.findMany({
+        where: { paidAt: range(from, to) },
+        orderBy: { paidAt: 'asc' },
+        include: { invoice: { select: { number: true, clientName: true } } },
+      }),
+      this.prisma.expense.findMany({
+        where: { spentAt: range(from, to) },
+        orderBy: { spentAt: 'asc' },
+      }),
+    ]);
+
+    const merged: LedgerEntry[] = [
+      ...payments.map((p) => ({
+        date: p.paidAt.toISOString(),
+        kind: 'INCOME' as const,
+        reference: p.invoice.number,
+        description: `Payment received — ${p.invoice.clientName}`,
+        debitMinor: p.amountMinor,
+        creditMinor: 0,
+        balanceMinor: 0,
+      })),
+      ...expenses.map((e) => ({
+        date: e.spentAt.toISOString(),
+        kind: 'EXPENSE' as const,
+        reference: e.category,
+        description: e.vendor ? `${e.description} (${e.vendor})` : e.description,
+        debitMinor: 0,
+        creditMinor: e.amountMinor,
+        balanceMinor: 0,
+      })),
+    ].sort((a, b) => a.date.localeCompare(b.date));
+
+    let running = 0;
+    for (const entry of merged) {
+      running += entry.debitMinor - entry.creditMinor;
+      entry.balanceMinor = running;
+    }
+
+    const totalInMinor = merged.reduce((sum, e) => sum + e.debitMinor, 0);
+    const totalOutMinor = merged.reduce((sum, e) => sum + e.creditMinor, 0);
+    return { entries: merged, totalInMinor, totalOutMinor, closingBalanceMinor: running };
+  }
+
+  /** Per-client statement: invoiced vs collected vs still owed. */
+  async clientLedger(): Promise<ClientLedgerRow[]> {
+    const invoices = await this.prisma.invoice.findMany({
+      where: { status: { not: InvoiceStatus.CANCELLED } },
+      orderBy: { issueDate: 'asc' },
+      select: {
+        clientName: true,
+        issueDate: true,
+        taxRate: true,
+        discountMinor: true,
+        items: { select: { quantity: true, unitPriceMinor: true } },
+        payments: { select: { amountMinor: true, paidAt: true } },
+      },
+    });
+
+    const byClient = new Map<string, ClientLedgerRow>();
+    for (const invoice of invoices) {
+      const { total } = computeTotals(invoice, invoice.items);
+      const paid = invoice.payments.reduce((sum, p) => sum + p.amountMinor, 0);
+      const lastPayment = invoice.payments.reduce<Date | null>(
+        (latest, p) => (!latest || p.paidAt > latest ? p.paidAt : latest),
+        null,
+      );
+      const lastActivity = lastPayment && lastPayment > invoice.issueDate ? lastPayment : invoice.issueDate;
+
+      const row = byClient.get(invoice.clientName) ?? {
+        clientName: invoice.clientName,
+        invoicedMinor: 0,
+        collectedMinor: 0,
+        outstandingMinor: 0,
+        invoiceCount: 0,
+        lastActivity: null as string | null,
+      };
+      row.invoicedMinor += total;
+      row.collectedMinor += paid;
+      row.outstandingMinor += Math.max(total - paid, 0);
+      row.invoiceCount += 1;
+      if (!row.lastActivity || lastActivity > new Date(row.lastActivity)) {
+        row.lastActivity = lastActivity.toISOString();
+      }
+      byClient.set(invoice.clientName, row);
+    }
+
+    return [...byClient.values()].sort((a, b) => b.outstandingMinor - a.outstandingMinor);
+  }
+
+  /** Chronological expense register with a running total. */
+  async expenseLedger(from?: string, to?: string): Promise<{ rows: ExpenseLedgerRow[]; totalMinor: number }> {
+    const expenses = await this.prisma.expense.findMany({
+      where: { spentAt: range(from, to) },
+      orderBy: { spentAt: 'asc' },
+    });
+
+    let running = 0;
+    const rows = expenses.map((e) => {
+      running += e.amountMinor;
+      return {
+        date: e.spentAt.toISOString(),
+        category: e.category,
+        description: e.vendor ? `${e.description} (${e.vendor})` : e.description,
+        vendor: e.vendor,
+        amountMinor: e.amountMinor,
+        runningTotalMinor: running,
+      };
+    });
+    return { rows, totalMinor: running };
+  }
+
+  /** Item-wise sales: quantity, revenue, purchase cost and margin per catalog item. */
+  async catalogLedger(): Promise<CatalogLedgerRow[]> {
+    const [items, catalog] = await Promise.all([
+      this.prisma.invoiceItem.findMany({
+        where: { invoice: { status: { not: InvoiceStatus.CANCELLED } } },
+        select: {
+          catalogItemId: true,
+          description: true,
+          quantity: true,
+          unitPriceMinor: true,
+          invoice: { select: { id: true } },
+        },
+      }),
+      this.prisma.catalogItem.findMany(),
+    ]);
+
+    const catalogById = new Map(catalog.map((c) => [c.id, c]));
+    const rows = new Map<string, CatalogLedgerRow>();
+
+    for (const item of items) {
+      const linked = item.catalogItemId ? catalogById.get(item.catalogItemId) : undefined;
+      const key = linked?.id ?? `name:${item.description}`;
+      const row = rows.get(key) ?? {
+        catalogItemId: linked?.id ?? null,
+        name: linked?.name ?? item.description,
+        kind: linked?.kind ?? 'UNLINKED',
+        quantitySold: 0,
+        revenueMinor: 0,
+        purchaseCostMinor: 0,
+        marginMinor: 0,
+        invoiceCount: 0,
+      };
+      row.quantitySold += item.quantity;
+      row.revenueMinor += item.quantity * item.unitPriceMinor;
+      if (linked) row.purchaseCostMinor += linked.purchasePriceMinor * item.quantity;
+      row.invoiceCount += 1;
+      rows.set(key, row);
+    }
+
+    for (const row of rows.values()) {
+      row.marginMinor = row.revenueMinor - row.purchaseCostMinor;
+    }
+    return [...rows.values()].sort((a, b) => b.revenueMinor - a.revenueMinor);
+  }
+}

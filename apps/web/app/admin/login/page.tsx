@@ -1,9 +1,9 @@
-import type { Metadata } from 'next';
-import Link from 'next/link';
+import { LoginForm } from '@/components/admin/login-form';
 import { ArrowLeft } from '@/components/icons';
 import { BrandLockup } from '@/components/logo';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { LoginForm } from '@/components/admin/login-form';
+import type { Metadata } from 'next';
+import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Sign in',
@@ -13,7 +13,7 @@ export default function LoginPage() {
   return (
     <div className="login">
       <section className="login__brand" aria-hidden="true">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+        <div className="flex items-center gap-[0.6rem]">
           <BrandLockup onDark height={28} />
         </div>
 
@@ -42,13 +42,13 @@ export default function LoginPage() {
 
       <section className="login__form-wrap">
         <div className="login__card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
+          <div className="flex items-center justify-between gap-4">
             <p className="eyebrow">Admin panel</p>
             <ThemeToggle />
           </div>
           <div>
             <h1>Sign in.</h1>
-            <p style={{ marginTop: '0.4rem', color: 'var(--fg-3)', fontSize: '0.875rem' }}>
+            <p className="mt-[0.4rem] text-sm text-fg-3">
               Content, enquiries and site settings for Pinnacle Mart.
             </p>
           </div>
@@ -58,7 +58,7 @@ export default function LoginPage() {
               <ArrowLeft size={14} />
               Back to website
             </Link>
-            <span className="mono" style={{ fontSize: '0.625rem' }}>
+            <span className="mono text-[10px]">
               API · /api/docs
             </span>
           </div>

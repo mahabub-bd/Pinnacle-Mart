@@ -123,7 +123,7 @@ export function SettingsForm({ role }: { role: string }) {
 
   return (
     <>
-      <div className="page-head">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 [&_h1]:text-[clamp(1.5rem,2.4vw,1.95rem)] [&_h1]:leading-[1.05] [&_h1]:tracking-[-0.03em] [&_p]:mt-[0.35rem] [&_p]:max-w-[62ch] [&_p]:text-sm [&_p]:text-fg-3">
         <div>
           <h1>Site settings</h1>
           <p>
@@ -140,7 +140,7 @@ export function SettingsForm({ role }: { role: string }) {
               <Alert size={16} />
               <span>{error}</span>
             </div>
-            <button type="button" className="btn btn--quiet btn--sm" onClick={() => void load()} style={{ marginTop: '0.75rem' }}>
+            <button type="button" className="btn btn--quiet btn--sm mt-3" onClick={() => void load()}>
               Try again
             </button>
           </div>
@@ -148,7 +148,7 @@ export function SettingsForm({ role }: { role: string }) {
       ) : null}
 
       {isEditor ? (
-        <div className="form-alert" role="status" style={{ marginBottom: '1rem' }}>
+        <div className="form-alert mb-4" role="status">
           <Alert size={16} />
           <span>Only administrators can change site settings. You can read them here.</span>
         </div>
@@ -157,16 +157,16 @@ export function SettingsForm({ role }: { role: string }) {
       {!loaded && !error ? (
         <div aria-busy="true" aria-label="Loading settings">
           {Array.from({ length: 3 }, (_, index) => (
-            <div className="skeleton skeleton-card" key={index} style={{ marginBottom: '1rem' }} />
+            <div className="skeleton skeleton-card mb-4" key={index} />
           ))}
         </div>
       ) : null}
 
       {loaded ? (
         <form onSubmit={save} noValidate>
-          <div className="settings-grid">
-            <section className="settings-block" aria-labelledby="settings-identity">
-              <div className="settings-block__head">
+          <div className="grid gap-5">
+            <section className="grid gap-4 rounded-lg border border-line bg-surface p-[1.15rem]" aria-labelledby="settings-identity">
+              <div className="flex items-baseline justify-between gap-4 border-b border-line pb-[0.6rem] [&_h2]:text-base [&_h2]:tracking-[-0.015em] [&_span]:font-mono [&_span]:text-[9px] [&_span]:uppercase [&_span]:tracking-[0.1em] [&_span]:text-fg-3">
                 <h2 id="settings-identity">Identity</h2>
                 <span>Public</span>
               </div>
@@ -234,8 +234,8 @@ export function SettingsForm({ role }: { role: string }) {
               </div>
             </section>
 
-            <section className="settings-block" aria-labelledby="settings-contact">
-              <div className="settings-block__head">
+            <section className="grid gap-4 rounded-lg border border-line bg-surface p-[1.15rem]" aria-labelledby="settings-contact">
+              <div className="flex items-baseline justify-between gap-4 border-b border-line pb-[0.6rem] [&_h2]:text-base [&_h2]:tracking-[-0.015em] [&_span]:font-mono [&_span]:text-[9px] [&_span]:uppercase [&_span]:tracking-[0.1em] [&_span]:text-fg-3">
                 <h2 id="settings-contact">Contact</h2>
                 <span>Footer &amp; contact page</span>
               </div>
@@ -288,8 +288,8 @@ export function SettingsForm({ role }: { role: string }) {
               </div>
             </section>
 
-            <section className="settings-block" aria-labelledby="settings-social">
-              <div className="settings-block__head">
+            <section className="grid gap-4 rounded-lg border border-line bg-surface p-[1.15rem]" aria-labelledby="settings-social">
+              <div className="flex items-baseline justify-between gap-4 border-b border-line pb-[0.6rem] [&_h2]:text-base [&_h2]:tracking-[-0.015em] [&_span]:font-mono [&_span]:text-[9px] [&_span]:uppercase [&_span]:tracking-[0.1em] [&_span]:text-fg-3">
                 <h2 id="settings-social">Social profiles</h2>
                 <span>Footer links</span>
               </div>
@@ -312,7 +312,7 @@ export function SettingsForm({ role }: { role: string }) {
                   </div>
                 ))}
               </div>
-              <div className="settings-social-preview" aria-label="Footer social icons preview">
+              <div className="flex flex-wrap gap-[0.4rem] pt-[0.15rem] [&_a]:inline-flex [&_a]:h-8 [&_a]:w-8 [&_a]:items-center [&_a]:justify-center [&_a]:rounded-[4px] [&_a]:border [&_a]:border-line [&_a]:text-fg-2 [&_a]:transition-colors hover:[&_a]:border-accent hover:[&_a]:text-accent" aria-label="Footer social icons preview">
                 {socialFields.map(({ key, label, Icon }) =>
                   form[key].trim() ? (
                     <a
@@ -330,8 +330,8 @@ export function SettingsForm({ role }: { role: string }) {
               </div>
             </section>
 
-            <section className="settings-block" aria-labelledby="settings-about">
-              <div className="settings-block__head">
+            <section className="grid gap-4 rounded-lg border border-line bg-surface p-[1.15rem]" aria-labelledby="settings-about">
+              <div className="flex items-baseline justify-between gap-4 border-b border-line pb-[0.6rem] [&_h2]:text-base [&_h2]:tracking-[-0.015em] [&_span]:font-mono [&_span]:text-[9px] [&_span]:uppercase [&_span]:tracking-[0.1em] [&_span]:text-fg-3">
                 <h2 id="settings-about">About the studio</h2>
                 <span>Footer &amp; metadata</span>
               </div>
@@ -362,8 +362,8 @@ export function SettingsForm({ role }: { role: string }) {
             </section>
           </div>
 
-          <div className="settings-form__foot">
-            <p className="mono" style={{ fontSize: '0.625rem' }}>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-4">
+            <p className="mono text-[10px]">
               Last updated {formatDate(loaded.updatedAt)} · Settings ID 1
             </p>
             <button type="submit" className="btn btn--primary btn--sm" disabled={saving || isEditor}>

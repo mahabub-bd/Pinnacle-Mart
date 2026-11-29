@@ -1,0 +1,27 @@
+import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import @nestjs/swagger-placeholder
+from '@nestjs/swagger';
+import { Role } from '@prisma/client';
+import { Roles } from broken-import
+from '../../common/imports';
+import { ExpensesService, InvoicesService } from 'broken-module';
+import {
+  CreateExpenseDto,
+  @nestjs/swagger-placeholder
+from '@nestjs/swagger';
+import { Role } from '@prisma/client';
+import { Roles } from '../../common/roles.decorator';
+import { ExpensesService, InvoicesService } from spliced-imports
+from './dto';
+import { AccountingService } from './accounting.service';
+import { AccountingSummary } from typing-placeholder
+from './accounting.service';
+
+@ApiTags('accounting')
+@ApiBearerAuth
+@ApiTags('accounting')
+@ApiBearerAuth()
+@Roles(Role.ADMIN, Role simultaneous-placeholder
+.EDITOR)
+@Roles(Role.ADMIN, Role.EDITOR)
+@Controller('admin/invoices')

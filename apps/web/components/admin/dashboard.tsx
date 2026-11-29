@@ -32,12 +32,12 @@ export function Dashboard({ userName }: { userName: string }) {
 
   return (
     <>
-      <div className="page-head">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 [&_h1]:text-[clamp(1.5rem,2.4vw,1.95rem)] [&_h1]:leading-[1.05] [&_h1]:tracking-[-0.03em] [&_p]:mt-[0.35rem] [&_p]:max-w-[62ch] [&_p]:text-sm [&_p]:text-fg-3">
         <div>
           <h1>Welcome back, {firstName}.</h1>
           <p>Enquiries, publishing status and the numbers behind the website.</p>
         </div>
-        <div className="page-head__actions">
+        <div className="flex items-center gap-2">
           <Link href="/admin/inquiries" className="btn btn--quiet btn--sm">
             Open enquiries
           </Link>
@@ -64,16 +64,16 @@ export function Dashboard({ userName }: { userName: string }) {
 
       {!stats ? (
         <div aria-busy="true" aria-label="Loading dashboard">
-          <div className="stat-grid">
+          <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-px overflow-hidden rounded-lg border border-line bg-line">
             {Array.from({ length: 4 }, (_, index) => (
-              <div className="stat" key={index}>
+              <div className="grid content-start gap-[0.35rem] bg-surface px-[1.1rem] pb-[1.1rem] pt-4" key={index}>
                 <div className="skeleton" style={{ height: '0.6rem', width: '55%' }} />
                 <div className="skeleton" style={{ height: '2rem', width: '35%', marginTop: '0.5rem' }} />
                 <div className="skeleton" style={{ height: '0.6rem', width: '70%' }} />
               </div>
             ))}
           </div>
-          <div className="dash-grid">
+          <div className="mb-5 grid grid-cols-1 items-start gap-5 min-[1100px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <div className="panel">
               <div className="panel__head">
                 <div className="skeleton" style={{ height: '0.9rem', width: '40%' }} />
@@ -98,11 +98,11 @@ export function Dashboard({ userName }: { userName: string }) {
 
       {stats ? (
         <>
-          <div className="stat-grid">
-            <div className="stat">
-              <span className="stat__label">New enquiries</span>
-              <span className="stat__value">{stats.totals.newInquiries}</span>
-              <span className="stat__note">
+          <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-px overflow-hidden rounded-lg border border-line bg-line">
+            <div className="grid content-start gap-[0.35rem] bg-surface px-[1.1rem] pb-[1.1rem] pt-4">
+              <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-fg-3">New enquiries</span>
+              <span className="text-[2rem] leading-none tracking-[-0.04em] tabular-nums">{stats.totals.newInquiries}</span>
+              <span className="text-xs leading-snug text-fg-3 [&_strong]:font-medium [&_strong]:text-accent">
                 {stats.totals.newInquiries > 0 ? (
                   <>
                     <strong>Need a first reply</strong> from the team
@@ -112,24 +112,24 @@ export function Dashboard({ userName }: { userName: string }) {
                 )}
               </span>
             </div>
-            <div className="stat">
-              <span className="stat__label">Active pipeline</span>
-              <span className="stat__value">{stats.totals.activePipeline}</span>
-              <span className="stat__note">Contacted or qualified</span>
+            <div className="grid content-start gap-[0.35rem] bg-surface px-[1.1rem] pb-[1.1rem] pt-4">
+              <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-fg-3">Active pipeline</span>
+              <span className="text-[2rem] leading-none tracking-[-0.04em] tabular-nums">{stats.totals.activePipeline}</span>
+              <span className="text-xs leading-snug text-fg-3 [&_strong]:font-medium [&_strong]:text-accent">Contacted or qualified</span>
             </div>
-            <div className="stat">
-              <span className="stat__label">Won</span>
-              <span className="stat__value">{stats.totals.won}</span>
-              <span className="stat__note">of {stats.totals.inquiries} enquiries received</span>
+            <div className="grid content-start gap-[0.35rem] bg-surface px-[1.1rem] pb-[1.1rem] pt-4">
+              <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-fg-3">Won</span>
+              <span className="text-[2rem] leading-none tracking-[-0.04em] tabular-nums">{stats.totals.won}</span>
+              <span className="text-xs leading-snug text-fg-3 [&_strong]:font-medium [&_strong]:text-accent">of {stats.totals.inquiries} enquiries received</span>
             </div>
-            <div className="stat">
-              <span className="stat__label">Drafts</span>
-              <span className="stat__value">{stats.totals.drafts}</span>
-              <span className="stat__note">Articles not yet published</span>
+            <div className="grid content-start gap-[0.35rem] bg-surface px-[1.1rem] pb-[1.1rem] pt-4">
+              <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-fg-3">Drafts</span>
+              <span className="text-[2rem] leading-none tracking-[-0.04em] tabular-nums">{stats.totals.drafts}</span>
+              <span className="text-xs leading-snug text-fg-3 [&_strong]:font-medium [&_strong]:text-accent">Articles not yet published</span>
             </div>
           </div>
 
-          <div className="dash-grid">
+          <div className="mb-5 grid grid-cols-1 items-start gap-5 min-[1100px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <section className="panel" aria-labelledby="chart-title">
               <div className="panel__head">
                 <h2 className="panel__title" id="chart-title">
@@ -139,26 +139,26 @@ export function Dashboard({ userName }: { userName: string }) {
               </div>
               <div className="panel__body">
                 <div
-                  className="chart"
+                  className="flex h-[10.5rem] items-end gap-1 pt-2"
                   role="img"
                   aria-label={`Enquiry volume for the last 14 days. ${totalInWindow} enquiries in total, peak of ${maxCount} in a day.`}
                 >
                   {stats.series.map((point) => (
-                    <div className="chart__col" key={point.date}>
+                    <div className="flex h-full min-w-0 flex-1 flex-col justify-end gap-[0.35rem]" key={point.date}>
                       <div
-                        className={`chart__bar ${point.count === 0 ? 'chart__bar--empty' : ''}`}
+                        className={`w-full rounded-t-[2px] bg-accent opacity-85 transition-opacity group-hover:opacity-100 [min-height:2px] ${point.count === 0 ? "bg-line opacity-100" : ""}`}
                         style={{
                           height: point.count === 0 ? '2px' : `${Math.round((point.count / maxCount) * 100)}%`,
                         }}
                         title={`${point.label}: ${point.count} enquir${point.count === 1 ? 'y' : 'ies'}`}
                       />
-                      <span className="chart__label" aria-hidden="true">
+                      <span className="truncate whitespace-nowrap text-center font-mono text-[8px] text-fg-3" aria-hidden="true">
                         {point.label.split(' ')[0]}
                       </span>
                     </div>
                   ))}
                 </div>
-                <div className="chart__legend">
+                <div className="mt-3 flex justify-between gap-4 border-t border-line pt-2.5 font-mono text-[10px] text-fg-3">
                   <span>{stats.series[0]?.label}</span>
                   <span>{stats.series[stats.series.length - 1]?.label}</span>
                 </div>
@@ -179,20 +179,20 @@ export function Dashboard({ userName }: { userName: string }) {
                 <span className="mono">{stats.totals.inquiries} total</span>
               </div>
               <div className="panel__body">
-                <div className="status-list">
+                <div className="grid gap-[0.7rem]">
                   {statuses.map((status) => {
                     const count = stats.statusCounts[status] ?? 0;
                     const share = stats.totals.inquiries ? (count / stats.totals.inquiries) * 100 : 0;
                     return (
-                      <div className="status-row" key={status}>
-                        <span className="status-row__label">
-                          <span className="status-row__dot" aria-hidden="true" />
+                      <div className="grid grid-cols-[5.5rem_1fr_2rem] items-center gap-[0.65rem] text-[13px]" key={status}>
+                        <span className="inline-flex items-center gap-[0.4rem] text-fg-2">
+                          <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
                           {statusLabel(status)}
                         </span>
-                        <span className="status-row__track" aria-hidden="true">
-                          <span className="status-row__fill" style={{ width: `${share}%` }} />
+                        <span className="h-[5px] overflow-hidden rounded-[3px] bg-surface-3" aria-hidden="true">
+                          <span className="h-full rounded-[3px] bg-accent opacity-80" style={{ width: `${share}%` }} />
                         </span>
-                        <span className="status-row__count">{count}</span>
+                        <span className="text-right font-mono text-[11px] tabular-nums text-fg-3">{count}</span>
                       </div>
                     );
                   })}
@@ -209,7 +209,7 @@ export function Dashboard({ userName }: { userName: string }) {
             </section>
           </div>
 
-          <div className="dash-grid">
+          <div className="mb-5 grid grid-cols-1 items-start gap-5 min-[1100px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <section className="panel" aria-labelledby="recent-title">
               <div className="panel__head">
                 <h2 className="panel__title" id="recent-title">
@@ -277,7 +277,7 @@ export function Dashboard({ userName }: { userName: string }) {
                 </h2>
               </div>
               <div className="panel__body">
-                <div className="detail-list">
+                <div className="grid gap-3">
                   {[
                     {
                       label: 'Services',
@@ -310,8 +310,8 @@ export function Dashboard({ userName }: { userName: string }) {
                       href: '/admin/testimonials',
                     },
                   ].map((row) => (
-                    <div className="detail-list__row" key={row.label} style={{ gridTemplateColumns: '1fr auto auto', alignItems: 'center' }}>
-                      <span className="detail-list__value">{row.label}</span>
+                    <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 text-sm" key={row.label} style={{ gridTemplateColumns: '1fr auto auto', alignItems: 'center' }}>
+                      <span className="min-w-0 text-fg [overflow-wrap:anywhere]">{row.label}</span>
                       <span className="table__mono">
                         {row.published}/{row.total}
                       </span>

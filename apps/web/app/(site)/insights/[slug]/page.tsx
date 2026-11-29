@@ -38,12 +38,12 @@ export default async function PostPage({ params }: Params) {
 
   return (
     <>
-      <header className="masthead">
+      <header className="border-b border-line py-[clamp(2rem,4vw,3rem)] pt-[clamp(3rem,6vw,5rem)]">
         <div className="container">
           <p className="eyebrow">{post.category}</p>
-          <h1 className="masthead__title">{post.title}</h1>
-          <p className="masthead__lede">{post.excerpt}</p>
-          <p className="masthead__meta">
+          <h1 className="mt-4 max-w-[24ch] text-[clamp(2.25rem,5vw,3.8rem)] leading-none tracking-[-0.038em]">{post.title}</h1>
+          <p className="mt-[1.25rem] max-w-[56ch] text-[clamp(1rem,1.35vw,1.125rem)] leading-[1.55] text-fg-2">{post.excerpt}</p>
+          <p className="mt-7 flex flex-wrap gap-x-6 gap-y-2 font-mono text-[11px] uppercase tracking-[0.08em] text-fg-3 [&>span]:inline-flex [&>span]:items-center [&>span]:gap-[0.9rem] [&>span+span]:before:h-1 [&>span+span]:before:w-1 [&>span+span]:before:flex-none [&>span+span]:before:rounded-full [&>span+span]:before:bg-line-strong [&>span+span]:before:content-['']">
             <span>{formatDate(post.publishedAt)}</span>
             <span>{post.readMinutes} min read</span>
             <span>{post.author}</span>
@@ -52,7 +52,7 @@ export default async function PostPage({ params }: Params) {
       </header>
 
       <div className="container article">
-        <div className="article__body">
+        <div className="min-w-0">
           <Markdown content={post.content} />
           <div style={{ marginTop: '3rem', paddingTop: '1.5rem', borderTop: '1px solid var(--line)' }}>
             <Link href="/insights" className="text-link">
@@ -62,18 +62,18 @@ export default async function PostPage({ params }: Params) {
           </div>
         </div>
 
-        <aside className="article__aside">
-          <div className="fact">
-            <span className="fact__label">Written by</span>
-            <span className="fact__value">{post.author}</span>
+        <aside className="grid content-start gap-6 border-t border-line pt-[1.25rem]">
+          <div className="grid gap-1">
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-fg-3">Written by</span>
+            <span className="text-[0.9375rem] text-fg">{post.author}</span>
           </div>
-          <div className="fact">
-            <span className="fact__label">Published</span>
-            <span className="fact__value">{formatDate(post.publishedAt)}</span>
+          <div className="grid gap-1">
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-fg-3">Published</span>
+            <span className="text-[0.9375rem] text-fg">{formatDate(post.publishedAt)}</span>
           </div>
-          <div className="fact">
-            <span className="fact__label">Topic</span>
-            <span className="fact__value">{post.category}</span>
+          <div className="grid gap-1">
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-fg-3">Topic</span>
+            <span className="text-[0.9375rem] text-fg">{post.category}</span>
           </div>
           <p style={{ fontSize: '0.875rem', color: 'var(--fg-3)', lineHeight: 1.55 }}>
             Working on something this article touches? A short description is enough to start.
@@ -96,16 +96,16 @@ export default async function PostPage({ params }: Params) {
                 </h2>
               </div>
             </div>
-            <ul className="post-list">
+            <ul className="border-t border-line">
               {more.map((item) => (
                 <li key={item.id}>
-                  <Link href={`/insights/${item.slug}`} className="post-row">
-                    <span className="post-row__meta">
+                  <Link href={`/insights/${item.slug}`} className="group grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-[0.35rem] border-b border-line px-2 py-[1.35rem] transition-[background-color,padding-left] hover:bg-surface hover:pl-[0.85rem] min-[760px]:grid-cols-[12rem_minmax(0,1fr)_auto] min-[760px]:items-center min-[760px]:px-3 min-[760px]:py-[1.5rem]">
+                    <span className="col-span-full flex flex-wrap gap-2 font-mono min-[760px]:col-auto min-[760px]:flex-col min-[760px]:gap-[0.15rem] text-[10px] uppercase tracking-[0.08em] text-fg-3 [&_span+span]:before:mr-2 [&_span+span]:before:content-['/'] [&_span+span]:before:text-line-strong">
                       <span>{item.category}</span>
                       <span>{formatDate(item.publishedAt)}</span>
                     </span>
-                    <span className="post-row__title">{item.title}</span>
-                    <span className="post-row__time">{item.readMinutes} min read</span>
+                    <span className="text-[clamp(1.0625rem,1.7vw,1.25rem)] font-medium leading-[1.35] tracking-[-0.015em]">{item.title}</span>
+                    <span className="whitespace-nowrap font-mono text-[11px] text-fg-3">{item.readMinutes} min read</span>
                   </Link>
                 </li>
               ))}

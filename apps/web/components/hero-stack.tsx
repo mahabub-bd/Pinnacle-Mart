@@ -79,15 +79,15 @@ const tiers: Tier[] = [
 export function HeroStack() {
   return (
     <aside className="hero-stack" aria-label="Reference architecture">
-      <div className="hero-stack__head">
-        <span className="hero-stack__label">
-          <span className="hero-stack__label-dot" aria-hidden="true" />
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-[0.6rem] border-b border-deep-line pb-[0.85rem] font-mono text-[9px] uppercase tracking-[0.14em] text-deep-fg-2">
+        <span className="inline-flex items-center gap-2">
+          <span className="h-[5px] w-[5px] rounded-full bg-accent-bright" aria-hidden="true" />
           Reference architecture
         </span>
         <span className="hero-stack__status">Full-lifecycle delivery</span>
       </div>
 
-      <ol className="hero-stack__flow">
+      <ol className="mt-[0.9rem] grid list-none gap-[0.4rem] p-0">
         {tiers.map((tier) => {
           const Icon = tier.icon;
 
@@ -96,17 +96,17 @@ export function HeroStack() {
               <span className="hero-stack__icon" aria-hidden="true">
                 <Icon size={18} />
               </span>
-              <div className="hero-stack__body">
-                <div className="hero-stack__meta">
-                  <span className="hero-stack__code">{tier.code}</span>
-                  <span className="hero-stack__name">{tier.name}</span>
-                  <span className="hero-stack__protocol">{tier.protocol}</span>
+              <div className="grid min-w-0 content-center gap-[0.35rem]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-[9px] tracking-[0.1em] text-accent-bright">{tier.code}</span>
+                  <span className="text-sm font-medium leading-[1.2] tracking-[-0.01em]">{tier.name}</span>
+                  <span className="ml-auto rounded-[3px] border border-deep-line px-[0.35rem] py-[0.15rem] font-mono text-[9px] tracking-[0.08em] text-deep-fg-2">{tier.protocol}</span>
                 </div>
-                <div className="hero-stack__nodes">
+                <div className="flex flex-wrap gap-1">
                   {tier.nodes.map((node) => (
-                    <div className="hero-stack__node" key={node.name}>
-                      <span className="hero-stack__node-name">{node.name}</span>
-                      <span className="hero-stack__node-detail">{node.detail}</span>
+                    <div className="grid min-w-0 rounded-[5px] border border-deep-line bg-white/[0.03] px-[0.45rem] py-[0.25rem]" key={node.name}>
+                      <span className="truncate text-xs leading-[1.2]">{node.name}</span>
+                      <span className="truncate font-mono text-[9px] leading-[1.3] text-deep-fg-2">{node.detail}</span>
                     </div>
                   ))}
                 </div>
@@ -116,9 +116,9 @@ export function HeroStack() {
         })}
       </ol>
 
-      <div className="hero-stack__foot">
+      <div className="mt-[0.9rem] flex flex-wrap justify-between gap-x-4 gap-y-2 border-t border-deep-line pt-[0.7rem] font-mono text-[9px] uppercase tracking-[0.1em] text-deep-fg-2">
         <span>Typed end to end · Production grade</span>
-        <span className="hero-stack__route">
+        <span className="inline-flex items-center gap-[0.3rem] text-deep-fg [&_svg]:h-[0.7rem] [&_svg]:w-[0.7rem] [&_svg]:text-accent-bright">
           Build <ArrowRight size={12} /> Test <ArrowRight size={12} /> Deploy{' '}
           <ArrowRight size={12} /> Support
         </span>
