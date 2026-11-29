@@ -181,8 +181,7 @@
     @apply relative h-[1.2rem] w-[2.15rem] flex-none cursor-pointer appearance-none rounded-full border border-line-strong bg-surface-3 transition-colors;
   }
   .switch input::after {
-    @apply absolute left-[2px] top-[2px] h-[0.8rem] w-[0.8rem] rounded-full bg-fg-3 transition-transform;
-    content: '';
+    @apply absolute left-[2px] top-[2px] h-[0.8rem] w-[0.8rem] rounded-full bg-fg-3 transition-transform content-[''];
   }
   .switch input:checked {
     @apply border-accent bg-accent;
@@ -211,7 +210,7 @@
   }
   .toast {
     @apply fixed bottom-5 right-5 z-[120] flex max-w-96 items-start gap-[0.6rem] rounded-lg bg-deep px-[0.9rem] py-[0.7rem] text-sm leading-[1.4] text-deep-fg shadow-[var(--shadow-md)] [&_svg]:mt-[0.1rem] [&_svg]:h-4 [&_svg]:w-4 [&_svg]:flex-none [&_svg]:text-accent-bright;
-    animation: toast-in 200ms var(--ease);
+    @apply animate-[toast-in_200ms_var(--ease)];
   }
   .toast--error {
     @apply bg-danger [&_svg]:text-white;
@@ -220,9 +219,7 @@
   /* skeletons + spinner */
   .skeleton {
     @apply rounded-[3px];
-    background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 50%, var(--surface-2) 100%);
-    background-size: 200% 100%;
-    animation: shimmer 1.4s linear infinite;
+    @apply bg-[linear-gradient(90deg,var(--surface-2)_0%,var(--surface-3)_50%,var(--surface-2)_100%)] bg-[length:200%_100%] animate-[shimmer_1.4s_linear_infinite];
   }
   .skeleton-row {
     @apply mb-[0.4rem] h-[2.75rem];
@@ -231,13 +228,10 @@
     @apply h-24;
   }
   .spin {
-    @apply animate-spin;
+    @apply animate-spin motion-reduce:animate-none;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .skeleton,
-    .spin {
-      animation: none;
-    }
+  .skeleton {
+    @apply motion-reduce:animate-none;
   }
 
   /* pagination */

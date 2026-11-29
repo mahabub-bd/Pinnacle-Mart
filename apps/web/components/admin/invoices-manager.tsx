@@ -161,7 +161,7 @@ export function InvoicesManager() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" className="btn btn--primary" onClick={() => setEditing('new')}>
+          <button type="button" className="btn btn--primary [--btn-h:2rem] px-4 text-sm" onClick={() => setEditing('new')}>
             <Plus size={16} /> New invoice
           </button>
         </div>

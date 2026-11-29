@@ -261,7 +261,7 @@ export function ResourceManager({
           <p>{subtitle}</p>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" className="btn btn--primary" onClick={openCreate}>
+          <button type="button" className="btn btn--primary [--btn-h:2rem] px-4 text-sm" onClick={openCreate}>
             <Plus size={16} /> {createLabel}
           </button>
         </div>
