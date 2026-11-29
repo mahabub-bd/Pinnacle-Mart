@@ -81,6 +81,12 @@ export class CreateProjectDto {
   @IsIn(PROJECT_PALETTES)
   palette?: string;
 
+  @ApiPropertyOptional({ example: 'https://cdn.example.com/uploads/project.jpg' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  imageUrl?: string;
+
   @ApiPropertyOptional({ example: false })
   @IsOptional()
   @IsBoolean()

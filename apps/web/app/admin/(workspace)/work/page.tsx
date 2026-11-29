@@ -30,6 +30,7 @@ export default function AdminWorkPage() {
         highlights: [],
         stack: [],
         palette: 'emerald',
+        imageUrl: '',
         featured: false,
         published: true,
         order: 0,
@@ -77,6 +78,7 @@ export default function AdminWorkPage() {
         { name: 'outcome', label: 'What changed', type: 'textarea', required: true, rows: 6, full: true },
         { name: 'highlights', label: 'Highlights', type: 'tags', full: true, help: 'Short results, comma separated. Two or three read best.' },
         { name: 'stack', label: 'Stack', type: 'tags', full: true, help: 'Technologies, comma separated.' },
+        { name: 'imageUrl', label: 'Cover photo', type: 'image', full: true, help: 'Live photo shown on case-study cards. Leave empty to use the generated schematic cover.' },
         { name: 'palette', label: 'Cover palette', type: 'select', options: [
           { value: 'emerald', label: 'Signal green' },
           { value: 'graphite', label: 'Graphite' },

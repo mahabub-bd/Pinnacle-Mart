@@ -47,6 +47,7 @@ export interface Project {
   highlights: string[];
   stack: string[];
   palette: string;
+  imageUrl: string | null;
   featured: boolean;
   published: boolean;
   order: number;

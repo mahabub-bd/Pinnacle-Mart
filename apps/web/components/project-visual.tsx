@@ -72,9 +72,24 @@ type Trace = {
 export function ProjectVisual({
   project,
 }: {
-  project: Pick<Project, 'slug' | 'palette' | 'year' | 'client' | 'industry'>;
+  project: Pick<Project, 'slug' | 'palette' | 'year' | 'client' | 'industry'> & {
+    imageUrl?: string | null;
+  };
 }) {
   const palette = palettes[project.palette] ?? palettes.emerald;
+
+  if (project.imageUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        className="block aspect-[8/5] h-auto w-full object-cover"
+        src={project.imageUrl}
+        alt={`${project.client} — ${project.industry} system, ${project.year}`}
+        loading="lazy"
+      />
+    );
+  }
+
   const random = mulberry32(hash(project.slug));
 
   const traces: Trace[] = [];
