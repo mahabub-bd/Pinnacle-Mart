@@ -16,6 +16,7 @@ export const fallbackSettings: SiteSettings = {
   aboutShort:
     'Pinnacle Mart is a software and IT consultancy in Dhaka. We design, build and run the operational systems businesses depend on.',
   foundedYear: 2016,
+  usdToBdtRate: 0,
   updatedAt: new Date().toISOString(),
 };
 
