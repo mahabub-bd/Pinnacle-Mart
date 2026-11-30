@@ -14,6 +14,7 @@ import { SettingsModule } from './modules/settings/settings.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';import { ClientsModule } from './modules/clients/clients.module';
 import { InvoicesModule } from './modules/invoices/invoices.module';
+import { UsersModule } from './modules/users/users.module';
 import { HealthController } from './health.controller';
 
 @Module({
@@ -35,6 +36,7 @@ import { HealthController } from './health.controller';
     UploadsModule,
     DashboardModule,
     InvoicesModule,
+    UsersModule,
   ],
   controllers: [HealthController],
   providers: [

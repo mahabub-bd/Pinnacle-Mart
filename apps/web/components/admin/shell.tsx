@@ -41,6 +41,7 @@ const nav = [
   { href: '/admin/accounts', label: 'Chart of accounts', icon: Database },
   { href: '/admin/ledgers', label: 'Ledgers', icon: Database },
   { href: '/admin/catalog', label: 'Catalog', icon: Layers },
+  { href: '/admin/users', label: 'Users', icon: Users, adminOnly: true },
 ];
 
 const sectionLabels: Record<string, string> = {
@@ -58,6 +59,7 @@ const sectionLabels: Record<string, string> = {
   accounts: 'Chart of accounts',
   ledgers: 'Ledgers',
   catalog: 'Catalog',
+  users: 'Users',
   settings: 'Site settings',
 };
 
@@ -135,7 +137,7 @@ export function AdminShell({
 
         <p className="px-2 pb-1 pt-3.5 font-mono text-[9px] uppercase tracking-[0.18em] text-deep-fg-2 opacity-80">Workspace</p>
         <nav className="grid gap-0.5">
-          {nav.map((item) => {
+          {nav.filter((item) => !item.adminOnly || user.role === 'ADMIN').map((item) => {
             const Icon = item.icon;
             return (
               <Link
