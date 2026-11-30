@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { adminFetch } from '@/lib/admin-client';
-import { formatRelative, statusLabel } from '@/lib/format';
+import { formatBdt, formatRelative, statusLabel } from '@/lib/format';
 import type { DashboardStats } from '@pinnacle/types';
 import { Alert, ArrowRight } from '../icons';
 import { PageHeader } from './page-header';
@@ -129,6 +129,38 @@ export function Dashboard({ userName }: { userName: string }) {
               <span className="text-xs leading-snug text-fg-3 [&_strong]:font-medium [&_strong]:text-accent">Articles not yet published</span>
             </div>
           </div>
+
+          <section className="panel mb-5" aria-labelledby="accounts-title">
+            <div className="panel__head">
+              <h2 className="panel__title" id="accounts-title">Chart of accounts</h2>
+              <Link href="/admin/accounts" className="text-link" style={{ fontSize: '0.8125rem' }}>
+                Manage accounts
+                <ArrowRight size={14} className="arrow" />
+              </Link>
+            </div>
+            <div className="panel__body">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3">
+                <div className="grid gap-1 rounded-lg border border-line p-3">
+                  <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-fg-3">Total accounts</span>
+                  <span className="text-xl tabular-nums">{stats.accountSummary.total}</span>
+                  <span className="text-xs text-fg-3">{stats.accountSummary.active} active</span>
+                </div>
+                {([
+                  ['ASSET', 'Assets'],
+                  ['LIABILITY', 'Liabilities'],
+                  ['EQUITY', 'Equity'],
+                  ['REVENUE', 'Revenue'],
+                  ['EXPENSE', 'Expenses'],
+                ] as const).map(([type, label]) => (
+                  <div className="grid gap-1 rounded-lg border border-line p-3" key={type}>
+                    <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-fg-3">{label}</span>
+                    <span className="text-xl tabular-nums">{formatBdt(stats.accountSummary.balances[type])}</span>
+                    <span className="text-xs text-fg-3">Current balance</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
 
           <div className="mb-5 grid grid-cols-1 items-start gap-5 min-[1100px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <section className="panel" aria-labelledby="chart-title">

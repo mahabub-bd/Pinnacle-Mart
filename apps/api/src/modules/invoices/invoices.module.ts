@@ -25,5 +25,6 @@ import { ChartOfAccountsService } from './chart-of-accounts.service';
     LedgerController,
     ChartOfAccountsController,
   ],
+  exports: [ChartOfAccountsService],
 })
 export class InvoicesModule {}

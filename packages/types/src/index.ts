@@ -122,6 +122,8 @@ export interface InquiryList {
   counts: Record<string, number>;
 }
 
+export type ChartAccountType = 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
+
 export interface Client {
   id: string;
   name: string;
@@ -171,6 +173,11 @@ export interface DashboardStats {
     teamTotal: number;
     testimonials: number;
     testimonialTotal: number;
+  };
+  accountSummary: {
+    total: number;
+    active: number;
+    balances: Record<ChartAccountType, number>;
   };
   statusCounts: Record<InquiryStatus, number>;
   series: { date: string; label: string; count: number }[];

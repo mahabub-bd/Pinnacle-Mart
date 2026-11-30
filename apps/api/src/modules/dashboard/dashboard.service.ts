@@ -1,9 +1,14 @@
 import { Injectable } from '@nestjs/common';
+import { AccountType } from '@prisma/client';
+import { ChartOfAccountsService } from '../invoices/chart-of-accounts.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class DashboardService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly chartOfAccounts: ChartOfAccountsService,
+  ) {}
 
   async stats() {
     const start = new Date();
@@ -30,6 +35,7 @@ export class DashboardService {
       windowRows,
       byStatus,
       topServices,
+      accounts,
     ] = await Promise.all([
       this.prisma.inquiry.count(),
       this.prisma.inquiry.count({ where: { status: 'NEW' } }),
@@ -71,7 +77,17 @@ export class DashboardService {
         orderBy: { _count: { service: 'desc' } },
         take: 5,
       }),
+      this.chartOfAccounts.findAll(),
     ]);
+
+    const accountBalances: Record<AccountType, number> = {
+      [AccountType.ASSET]: 0,
+      [AccountType.LIABILITY]: 0,
+      [AccountType.EQUITY]: 0,
+      [AccountType.REVENUE]: 0,
+      [AccountType.EXPENSE]: 0,
+    };
+    for (const account of accounts) accountBalances[account.type] += account.balanceMinor;
 
     const series = Array.from({ length: 14 }, (_, index) => {
       const day = new Date(start);
@@ -106,6 +122,11 @@ export class DashboardService {
         teamTotal,
         testimonials,
         testimonialTotal,
+      },
+      accountSummary: {
+        total: accounts.length,
+        active: accounts.filter((account) => account.active).length,
+        balances: accountBalances,
       },
       statusCounts,
       series,
