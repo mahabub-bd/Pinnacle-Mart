@@ -244,12 +244,12 @@ export function InvoicesManager() {
                       {invoice.dueMinor > 0 && invoice.status !== 'CANCELLED' ? (
                         <button
                           type="button"
-                          className="btn btn--ghost btn--sm"
+                          className="icon-action"
                           aria-label={`Add payment to ${invoice.number}`}
                           title="Add payment"
                           onClick={() => setPaying(invoice)}
                         >
-                          Add payment
+                          <Plus />
                         </button>
                       ) : null}
                       <button
