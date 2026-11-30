@@ -15,7 +15,6 @@ export default function AdminTeamPage() {
       createLabel="Add team member"
       emptyTitle="No team members yet."
       emptyCopy="Add the people who will be introduced on the about page."
-      searchKeys={['name', 'role', 'bio']}
       defaults={{
         name: '',
         role: '',

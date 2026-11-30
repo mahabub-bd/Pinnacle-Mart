@@ -222,6 +222,40 @@ async function main() {
       startingAt: 'Monthly retainer',
       order: 10,
     },
+    {
+      slug: 'cctv-solutions',
+      title: 'CCTV solutions',
+      tagline: 'Reliable video surveillance designed around your premises and operations.',
+      description:
+        'A useful CCTV system starts with understanding the site: entrances, shared areas, lighting and how footage will be reviewed. We survey your premises, recommend camera coverage and recording capacity, and install and configure a system that your team can use confidently.\n\nWe also document the setup and explain access, retention and routine maintenance so the system remains useful after installation.',
+      icon: 'shield',
+      features: [
+        'Site survey and camera placement plan',
+        'Supply and installation of suitable cameras',
+        'Recording, remote viewing and user setup',
+        'Handover, maintenance guidance and support',
+      ],
+      engagement: 'Scoped after site survey',
+      startingAt: 'Quoted after site survey',
+      order: 11,
+    },
+    {
+      slug: 'access-control-devices',
+      title: 'Access control devices',
+      tagline: 'Manage who can enter your premises with practical, dependable access control.',
+      description:
+        'From a single controlled door to a multi-entry workplace, access control should fit the way your people and visitors move through the building. We assess the doors and daily workflows, recommend suitable devices, and install and configure a system with clear user and access management.\n\nYour team receives a practical handover covering enrollment, permissions and routine administration, with support available as your requirements change.',
+      icon: 'layers',
+      features: [
+        'Door and workflow assessment',
+        'Supply and installation of access control devices',
+        'User enrollment and access permissions setup',
+        'Handover, administration guidance and support',
+      ],
+      engagement: 'Scoped after site survey',
+      startingAt: 'Quoted after site survey',
+      order: 12,
+    },
   ];
 
   for (const service of services) {

@@ -7,6 +7,7 @@ import { formatDate } from '@/lib/format';
 import { Alert, ArrowLeft, Loader } from '../icons';
 import { PageHeader } from './page-header';
 import { PublishBadge } from './bits';
+import { formatTaka } from '@/lib/format';
 
 type ClientRecord = {
   id: string;
@@ -25,6 +26,7 @@ type ClientRecord = {
 export function ClientDetails({ id }: { id: string }) {
   const [client, setClient] = useState<ClientRecord | null>(null);
   const [error, setError] = useState('');
+  const [transactions, setTransactions] = useState<Array<{ id: string; number: string; status: string; issueDate: string; totalMinor: number; paidMinor: number; dueMinor: number }> | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -34,6 +36,13 @@ export function ClientDetails({ id }: { id: string }) {
       setError(caught instanceof Error ? caught.message : 'Could not load client details.');
     }
   }, [id]);
+
+  useEffect(() => {
+    if (!client) return;
+    adminFetch<Array<{ id: string; number: string; clientName: string; status: string; issueDate: string; totalMinor: number; paidMinor: number; dueMinor: number }>>(`invoices?search=${encodeURIComponent(client.name)}`)
+      .then((result) => setTransactions(result.filter((invoice) => invoice.clientName === client.name)))
+      .catch(() => setTransactions([]));
+  }, [client]);
 
   useEffect(() => {
     void load();
@@ -71,6 +80,7 @@ export function ClientDetails({ id }: { id: string }) {
       ) : null}
 
       {client ? (
+        <>
         <div className="grid gap-4 min-[900px]:grid-cols-2">
           <section className="panel">
             <div className="panel__head">
@@ -102,6 +112,21 @@ export function ClientDetails({ id }: { id: string }) {
             </dl>
           </section>
         </div>
+        <section className="panel mt-4">
+          <div className="panel__head flex-wrap">
+            <div>
+              <h2 className="panel__title">Transactions</h2>
+              <p className="mt-1 text-xs text-fg-3">Invoices and recorded payments for this client.</p>
+            </div>
+            <Link href={`/admin/invoices?search=${encodeURIComponent(client.name)}`} className="btn btn--primary btn--sm">Add transaction</Link>
+          </div>
+          {transactions === null ? <div className="p-4 text-sm text-fg-3">Loading transactions…</div> : transactions.length ? (
+            <div className="table-wrap"><table className="table"><thead><tr><th>Invoice</th><th>Date</th><th>Status</th><th>Total</th><th>Paid</th><th>Due</th></tr></thead><tbody>
+              {transactions.map((invoice) => <tr key={invoice.id}><td><Link className="table__primary text-link" href={`/admin/invoices?search=${encodeURIComponent(invoice.number)}`}>{invoice.number}</Link></td><td className="table__mono">{formatDate(invoice.issueDate)}</td><td><span className="badge">{invoice.status.replace('_', ' ')}</span></td><td className="table__mono">{formatTaka(invoice.totalMinor)}</td><td className="table__mono">{formatTaka(invoice.paidMinor)}</td><td className="table__mono">{formatTaka(invoice.dueMinor)}</td></tr>)}
+            </tbody></table></div>
+          ) : <p className="p-4 text-sm text-fg-3">No transactions recorded for this client yet.</p>}
+        </section>
+        </>
       ) : null}
     </section>
   );

@@ -2,11 +2,12 @@
 
 import { adminFetch } from '@/lib/admin-client';
 import { fromTagString } from '@/lib/format';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Alert, Check, Loader, Pencil, Plus, Trash } from '../icons';
 import { AdminListToolbar } from './list-toolbar';
 import { AdminModal } from './modal';
 import { PageHeader } from './page-header';
+import { AdminPagination, type PageData } from './pagination';
 import { Toast, useToast } from './toast';
 
 export type FieldDef = {
@@ -40,7 +41,6 @@ type Props = {
   columns: ColumnDef[];
   fields: FieldDef[];
   defaults: Record<string, unknown>;
-  searchKeys: string[];
   emptyTitle: string;
   emptyCopy: string;
   createLabel: string;
@@ -72,15 +72,17 @@ export function ResourceManager({
   columns,
   fields,
   defaults,
-  searchKeys,
   emptyTitle,
   emptyCopy,
   createLabel,
   wide = false,
 }: Props) {
-  const [items, setItems] = useState<Row[] | null>(null);
+  const [items, setItems] = useState<PageData<Row> | null>(null);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
   const [dialog, setDialog] = useState<{ mode: 'create' | 'edit'; row?: Row } | null>(null);
   const [form, setForm] = useState<Record<string, any>>({});
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
@@ -109,16 +111,30 @@ export function ResourceManager({
     }
   }, [show]);
 
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch]);
+
   const load = useCallback(async () => {
     setError('');
+    setLoading(true);
     try {
-      const data = await adminFetch<Row[]>(resource);
+      const params = new URLSearchParams({ page: String(page) });
+      if (debouncedSearch) params.set('search', debouncedSearch);
+      const data = await adminFetch<PageData<Row>>(`${resource}?${params.toString()}`);
       setItems(data);
+      if (data.page !== page) setPage(data.page);
     } catch (caught) {
-      setItems([]);
       setError(caught instanceof Error ? caught.message : 'Could not load records.');
+    } finally {
+      setLoading(false);
     }
-  }, [resource]);
+  }, [resource, page, debouncedSearch]);
 
   useEffect(() => {
     void load();
@@ -147,14 +163,7 @@ export function ResourceManager({
     };
   }, [dialog, fields, saving]);
 
-  const filtered = useMemo(() => {
-    if (!items) return [];
-    const term = search.trim().toLowerCase();
-    if (!term) return items;
-    return items.filter((row) =>
-      searchKeys.some((key) => String(row[key] ?? '').toLowerCase().includes(term)),
-    );
-  }, [items, search, searchKeys]);
+  const filtered = items?.items ?? [];
 
   function openCreate() {
     setDialog({ mode: 'create' });
@@ -219,20 +228,18 @@ export function ResourceManager({
     setSaving(true);
     try {
       if (dialog?.mode === 'edit' && dialog.row) {
-        const updated = await adminFetch<Row>(`${resource}/${dialog.row.id}`, {
+        await adminFetch<Row>(`${resource}/${dialog.row.id}`, {
           method: 'PATCH',
           body: payload,
         });
-        setItems((current) =>
-          current ? current.map((row) => (row.id === updated.id ? updated : row)) : [updated],
-        );
         show(`${singular} saved.`);
       } else {
-        const created = await adminFetch<Row>(resource, { method: 'POST', body: payload });
-        setItems((current) => (current ? [...current, created] : [created]));
+        await adminFetch<Row>(resource, { method: 'POST', body: payload });
         show(`${singular} created.`);
       }
       setDialog(null);
+      if (dialog?.mode === 'create' && page !== 1) setPage(1);
+      else void load();
     } catch (caught) {
       setFormError(caught instanceof Error ? caught.message : 'That could not be saved.');
     } finally {
@@ -244,9 +251,9 @@ export function ResourceManager({
     setDeleting(true);
     try {
       await adminFetch(`${resource}/${confirm.id}`, { method: 'DELETE' });
-      setItems((current) => (current ? current.filter((row) => row.id !== confirm.id) : current));
       setConfirm(null);
       show(`${singular} deleted.`);
+      void load();
     } catch (caught) {
       show(caught instanceof Error ? caught.message : 'That could not be deleted.', 'error');
     } finally {
@@ -267,7 +274,7 @@ export function ResourceManager({
         onSearchChange={setSearch}
         searchLabel={`Search ${title.toLowerCase()}`}
         placeholder={`Search ${title.toLowerCase()}…`}
-        resultCount={items ? { visible: filtered.length, total: items.length } : undefined}
+        resultCount={items ? { visible: filtered.length, total: items.total } : undefined}
       />
 
       <div className="panel">
@@ -287,7 +294,7 @@ export function ResourceManager({
               <div className="skeleton skeleton-row" key={index} />
             ))}
           </div>
-        ) : items.length === 0 ? (
+        ) : items.total === 0 && !debouncedSearch ? (
           <div className="panel__body">
             <div className="empty-state">
               <h3>{emptyTitle}</h3>
@@ -302,7 +309,7 @@ export function ResourceManager({
           <div className="panel__body">
             <div className="empty-state">
               <h3>No matches for “{search}”.</h3>
-              <p>Try a shorter term, or clear the search to see all {items.length} records.</p>
+              <p>Try a shorter term, or clear the search to see all {items.total} records.</p>
               <button type="button" className="btn btn--quiet btn--sm" onClick={() => setSearch('')}>
                 Clear search
               </button>
@@ -358,6 +365,15 @@ export function ResourceManager({
           </div>
         )}
       </div>
+
+      {items ? (
+        <AdminPagination
+          data={items}
+          label="records"
+          loading={loading}
+          onPageChange={setPage}
+        />
+      ) : null}
 
       {dialog ? (
         <AdminModal

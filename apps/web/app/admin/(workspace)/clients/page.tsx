@@ -15,7 +15,6 @@ export default function AdminClientsPage() {
       createLabel="Add client"
       emptyTitle="No clients yet."
       emptyCopy="Add the companies you build for; they appear on the home and about pages."
-      searchKeys={['name', 'sector', 'note', 'email', 'phone', 'address']}
       wide
       defaults={{
         name: '',

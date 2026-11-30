@@ -15,7 +15,6 @@ export default function AdminInsightsPage() {
       createLabel="New article"
       emptyTitle="No articles yet."
       emptyCopy="Write the first insight. Markdown headings, lists, quotes and code fences are supported."
-      searchKeys={['title', 'category', 'author', 'excerpt']}
       wide
       defaults={{
         title: '',

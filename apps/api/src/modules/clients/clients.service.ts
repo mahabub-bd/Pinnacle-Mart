@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { listWithPagination, type AdminListQuery } from '../../common/pagination';
 import { CreateClientDto, UpdateClientDto } from './dto';
 
 const optionalUrl = (value?: string | null) => (value && value.trim() ? value.trim() : null);
@@ -28,8 +29,31 @@ export class ClientsService {
     });
   }
 
-  findAll() {
-    return this.prisma.client.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'asc' }] });
+  findAll(query: AdminListQuery = {}) {
+    const search = query.search?.trim();
+    const where = search
+      ? {
+          OR: [
+            { name: { contains: search, mode: 'insensitive' as const } },
+            { sector: { contains: search, mode: 'insensitive' as const } },
+            { note: { contains: search, mode: 'insensitive' as const } },
+            { email: { contains: search, mode: 'insensitive' as const } },
+            { phone: { contains: search, mode: 'insensitive' as const } },
+            { address: { contains: search, mode: 'insensitive' as const } },
+          ],
+        }
+      : {};
+    const orderBy = [{ order: 'asc' as const }, { createdAt: 'asc' as const }];
+    return listWithPagination(
+      query.page,
+      () => this.prisma.client.count({ where }),
+      (skip, take) =>
+        this.prisma.client.findMany({
+          where,
+          orderBy,
+          ...(skip !== undefined ? { skip, take } : {}),
+        }),
+    );
   }
 
   async findOne(id: string) {

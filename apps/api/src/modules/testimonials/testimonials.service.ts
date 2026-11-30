@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { listWithPagination, type AdminListQuery } from '../../common/pagination';
 import { CreateTestimonialDto, UpdateTestimonialDto } from './dto';
 
 @Injectable()
@@ -13,8 +14,29 @@ export class TestimonialsService {
     });
   }
 
-  findAll() {
-    return this.prisma.testimonial.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'asc' }] });
+  findAll(query: AdminListQuery = {}) {
+    const search = query.search?.trim();
+    const where = search
+      ? {
+          OR: [
+            { author: { contains: search, mode: 'insensitive' as const } },
+            { company: { contains: search, mode: 'insensitive' as const } },
+            { role: { contains: search, mode: 'insensitive' as const } },
+            { quote: { contains: search, mode: 'insensitive' as const } },
+          ],
+        }
+      : {};
+    const orderBy = [{ order: 'asc' as const }, { createdAt: 'asc' as const }];
+    return listWithPagination(
+      query.page,
+      () => this.prisma.testimonial.count({ where }),
+      (skip, take) =>
+        this.prisma.testimonial.findMany({
+          where,
+          orderBy,
+          ...(skip !== undefined ? { skip, take } : {}),
+        }),
+    );
   }
 
   create(dto: CreateTestimonialDto) {

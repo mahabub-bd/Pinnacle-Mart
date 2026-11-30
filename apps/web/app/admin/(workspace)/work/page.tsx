@@ -15,7 +15,6 @@ export default function AdminWorkPage() {
       createLabel="New case study"
       emptyTitle="No case studies yet."
       emptyCopy="Document a project to show it on the work index and home page."
-      searchKeys={['title', 'client', 'industry', 'summary']}
       wide
       defaults={{
         title: '',

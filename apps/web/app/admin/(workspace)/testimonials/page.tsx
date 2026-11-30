@@ -14,7 +14,6 @@ export default function AdminTestimonialsPage() {
       createLabel="New testimonial"
       emptyTitle="No testimonials yet."
       emptyCopy="Add a client quote once a project has been in production long enough to have an opinion."
-      searchKeys={['author', 'company', 'role', 'quote']}
       wide
       defaults={{
         quote: '',

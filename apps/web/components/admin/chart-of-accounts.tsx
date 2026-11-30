@@ -6,6 +6,8 @@ import { formatBdt, parseTaka } from '@/lib/format';
 import { Alert, Pencil } from '../icons';
 import { AdminModal } from './modal';
 import { PageHeader } from './page-header';
+import { AdminListToolbar } from './list-toolbar';
+import { AdminPagination, type PageData } from './pagination';
 import { Toast, useToast } from './toast';
 
 type AccountType = 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
@@ -19,6 +21,14 @@ type ChartAccount = {
   isSystem: boolean;
   isPaymentAccount: boolean;
   balanceMinor: number;
+};
+
+type AccountsPage = PageData<ChartAccount> & {
+  summary: {
+    total: number;
+    active: number;
+    byType: Record<AccountType, { count: number; balanceMinor: number }>;
+  };
 };
 
 type AccountDraft = {
@@ -38,20 +48,41 @@ const ACCOUNT_TYPES: { value: AccountType; label: string }[] = [
 ];
 
 export function ChartOfAccounts() {
-  const [accounts, setAccounts] = useState<ChartAccount[] | null>(null);
+  const [accounts, setAccounts] = useState<AccountsPage | null>(null);
+  const [actionAccounts, setActionAccounts] = useState<ChartAccount[] | null>(null);
   const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<ChartAccount | 'new' | null>(null);
   const [journalAction, setJournalAction] = useState<'transfer' | 'opening' | null>(null);
   const { toast, show: showToast, clear } = useToast();
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
-      setAccounts(await adminFetch<ChartAccount[]>('accounts'));
+      const params = new URLSearchParams({ page: String(page) });
+      if (debouncedSearch) params.set('search', debouncedSearch);
+      const result = await adminFetch<AccountsPage>(`accounts?${params.toString()}`);
+      setAccounts(result);
+      if (result.page !== page) setPage(result.page);
       setError('');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not load chart of accounts.');
+    } finally {
+      setLoading(false);
     }
-  }, []);
+  }, [page, debouncedSearch]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch]);
 
   useEffect(() => {
     void load();
@@ -63,23 +94,28 @@ export function ChartOfAccounts() {
         method: 'PATCH',
         body: { active: !account.active },
       });
-      setAccounts((current) =>
-        current?.map((row) =>
-          row.id === account.id ? { ...row, active: !account.active } : row,
-        ) ?? null,
-      );
+      void load();
       showToast(`${account.name} ${account.active ? 'deactivated' : 'activated'}.`);
     } catch (caught) {
       showToast(caught instanceof Error ? caught.message : 'Could not update the account.', 'error');
     }
   }
 
+  async function openJournalAction(mode: 'transfer' | 'opening') {
+    try {
+      setActionAccounts(await adminFetch<ChartAccount[]>('accounts'));
+      setJournalAction(mode);
+    } catch (caught) {
+      showToast(caught instanceof Error ? caught.message : 'Could not load account options.', 'error');
+    }
+  }
+
   const statCards = accounts ? [
-    { label: 'Total accounts', value: String(accounts.length), sub: `${accounts.filter((account) => account.active).length} active` },
+    { label: 'Total accounts', value: String(accounts.summary.total), sub: `${accounts.summary.active} active` },
     ...ACCOUNT_TYPES.map(({ value, label }) => ({
       label: `${label} balance`,
-      value: formatBdt(accounts.filter((account) => account.type === value).reduce((sum, account) => sum + account.balanceMinor, 0)),
-      sub: `${accounts.filter((account) => account.type === value).length} accounts`,
+      value: formatBdt(accounts.summary.byType[value].balanceMinor),
+      sub: `${accounts.summary.byType[value].count} accounts`,
     })),
   ] : null;
 
@@ -91,11 +127,18 @@ export function ChartOfAccounts() {
         primaryAction={{ label: 'Add account', onClick: () => setEditing('new') }}
       />
 
+      <AdminListToolbar
+        search={search}
+        onSearchChange={setSearch}
+        searchLabel="Search accounts"
+        placeholder="Search code, name or type"
+      />
+
       <div className="mb-4 flex flex-wrap justify-end gap-2">
-        <button type="button" className="btn btn--ghost btn--sm" disabled={!accounts} onClick={() => setJournalAction('opening')}>
+        <button type="button" className="btn btn--ghost btn--sm" disabled={!accounts} onClick={() => void openJournalAction('opening')}>
           Add opening balance
         </button>
-        <button type="button" className="btn btn--ghost btn--sm" disabled={!accounts} onClick={() => setJournalAction('transfer')}>
+        <button type="button" className="btn btn--ghost btn--sm" disabled={!accounts} onClick={() => void openJournalAction('transfer')}>
           Transfer cash / bank
         </button>
       </div>
@@ -125,29 +168,28 @@ export function ChartOfAccounts() {
               <th>Type</th>
               <th>Expense payment</th>
               <th className="text-right">Balance</th>
-              <th>Status</th>
+              <th className="pl-6">Status</th>
               <th aria-label="Actions" />
             </tr>
           </thead>
           <tbody>
             {accounts === null ? (
               <tr><td colSpan={7} className="py-8 text-center text-fg-3">Loading accounts…</td></tr>
-            ) : accounts.length === 0 ? (
+            ) : accounts.items.length === 0 ? (
               <tr><td colSpan={7} className="py-8 text-center text-fg-3">No accounts found.</td></tr>
             ) : (
-              accounts.map((account) => (
+              accounts.items.map((account) => (
                 <tr key={account.id}>
                   <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{account.code}</td>
                   <td>
                     <span className="font-medium text-fg">{account.name}</span>
-                    {account.isSystem ? <span className="ml-2 badge">System</span> : null}
                   </td>
                   <td><span className="badge">{account.type.toLowerCase()}</span></td>
                   <td>{account.isPaymentAccount ? 'Yes' : '—'}</td>
                   <td className="whitespace-nowrap text-right font-mono text-xs tabular-nums text-fg-3">
                     {formatBdt(account.balanceMinor)}
                   </td>
-                  <td>
+                  <td className="pl-6">
                     <span className={account.active ? 'text-green-700' : 'text-fg-3'}>
                       {account.active ? 'Active' : 'Inactive'}
                     </span>
@@ -180,24 +222,38 @@ export function ChartOfAccounts() {
         </table>
       </div>
 
+      {accounts ? (
+        <AdminPagination
+          data={accounts}
+          label="accounts"
+          loading={loading}
+          onPageChange={setPage}
+        />
+      ) : null}
+
       {editing ? (
         <AccountForm
           target={editing}
           onCancel={() => setEditing(null)}
           onDone={() => {
             setEditing(null);
-            void load();
+            if (editing === 'new' && page !== 1) setPage(1);
+            else void load();
           }}
         />
       ) : null}
-      {journalAction && accounts ? (
+      {journalAction && actionAccounts ? (
         <AccountJournalModal
           mode={journalAction}
-          accounts={accounts}
-          onCancel={() => setJournalAction(null)}
+          accounts={actionAccounts}
+          onCancel={() => {
+            setJournalAction(null);
+            setActionAccounts(null);
+          }}
           onError={(message) => showToast(message, 'error')}
           onDone={() => {
             setJournalAction(null);
+            setActionAccounts(null);
             void load();
             showToast(journalAction === 'transfer' ? 'Transfer recorded.' : 'Opening balance recorded.');
           }}

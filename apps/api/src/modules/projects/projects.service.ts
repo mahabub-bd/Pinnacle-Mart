@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ensureUniqueSlug } from '../../common/slug';
+import { listWithPagination, type AdminListQuery } from '../../common/pagination';
 import { CreateProjectDto, UpdateProjectDto } from './dto';
 
 @Injectable()
@@ -20,10 +21,29 @@ export class ProjectsService {
     return project;
   }
 
-  findAll() {
-    return this.prisma.project.findMany({
-      orderBy: [{ order: 'asc' }, { year: 'desc' }],
-    });
+  findAll(query: AdminListQuery = {}) {
+    const search = query.search?.trim();
+    const where = search
+      ? {
+          OR: [
+            { title: { contains: search, mode: 'insensitive' as const } },
+            { client: { contains: search, mode: 'insensitive' as const } },
+            { industry: { contains: search, mode: 'insensitive' as const } },
+            { summary: { contains: search, mode: 'insensitive' as const } },
+          ],
+        }
+      : {};
+    const orderBy = [{ order: 'asc' as const }, { year: 'desc' as const }];
+    return listWithPagination(
+      query.page,
+      () => this.prisma.project.count({ where }),
+      (skip, take) =>
+        this.prisma.project.findMany({
+          where,
+          orderBy,
+          ...(skip !== undefined ? { skip, take } : {}),
+        }),
+    );
   }
 
   async create(dto: CreateProjectDto) {

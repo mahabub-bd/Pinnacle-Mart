@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { listWithPagination, type AdminListQuery } from '../../common/pagination';
 import { CreateTeamMemberDto, UpdateTeamMemberDto } from './dto';
 
 @Injectable()
@@ -13,8 +14,28 @@ export class TeamService {
     });
   }
 
-  findAll() {
-    return this.prisma.teamMember.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'asc' }] });
+  findAll(query: AdminListQuery = {}) {
+    const search = query.search?.trim();
+    const where = search
+      ? {
+          OR: [
+            { name: { contains: search, mode: 'insensitive' as const } },
+            { role: { contains: search, mode: 'insensitive' as const } },
+            { bio: { contains: search, mode: 'insensitive' as const } },
+          ],
+        }
+      : {};
+    const orderBy = [{ order: 'asc' as const }, { createdAt: 'asc' as const }];
+    return listWithPagination(
+      query.page,
+      () => this.prisma.teamMember.count({ where }),
+      (skip, take) =>
+        this.prisma.teamMember.findMany({
+          where,
+          orderBy,
+          ...(skip !== undefined ? { skip, take } : {}),
+        }),
+    );
   }
 
   create(dto: CreateTeamMemberDto) {

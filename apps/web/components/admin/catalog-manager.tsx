@@ -7,6 +7,7 @@ import { Alert, Loader, Pencil, Trash } from '../icons';
 import { AdminListToolbar } from './list-toolbar';
 import { AdminModal } from './modal';
 import { PageHeader } from './page-header';
+import { AdminPagination, type PageData } from './pagination';
 import { Toast, useToast } from './toast';
 
 export type CatalogItem = {
@@ -52,20 +53,39 @@ function formatCatalogPrice(minor: number, currency: 'BDT' | 'USD'): string {
 }
 
 export function CatalogManager() {
-  const [items, setItems] = useState<CatalogItem[] | null>(null);
+  const [items, setItems] = useState<PageData<CatalogItem> | null>(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<CatalogItem | 'new' | null>(null);
   const { toast, show: showToast, clear } = useToast();
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
-      setItems(await adminFetch<CatalogItem[]>('catalog'));
+      const params = new URLSearchParams({ page: String(page) });
+      if (debouncedQuery) params.set('search', debouncedQuery);
+      const result = await adminFetch<PageData<CatalogItem>>(`catalog?${params.toString()}`);
+      setItems(result);
+      if (result.page !== page) setPage(result.page);
       setError('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load the catalog.');
+    } finally {
+      setLoading(false);
     }
-  }, []);
+  }, [page, debouncedQuery]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQuery(query.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedQuery]);
 
   useEffect(() => {
     void load();
@@ -75,14 +95,14 @@ export function CatalogManager() {
     const next = !item.active;
     // optimistic flip; revert on failure
     setItems((current) =>
-      current ? current.map((row) => (row.id === item.id ? { ...row, active: next } : row)) : current,
+      current ? { ...current, items: current.items.map((row) => (row.id === item.id ? { ...row, active: next } : row)) } : current,
     );
     try {
       await adminFetch(`catalog/${item.id}`, { method: 'PATCH', body: { active: next } });
       showToast(next ? `${item.name} activated.` : `${item.name} archived.`);
     } catch (err) {
       setItems((current) =>
-        current ? current.map((row) => (row.id === item.id ? { ...row, active: item.active } : row)) : current,
+        current ? { ...current, items: current.items.map((row) => (row.id === item.id ? { ...row, active: item.active } : row)) } : current,
       );
       showToast(err instanceof Error ? err.message : 'Could not update the item.');
     }
@@ -115,15 +135,7 @@ export function CatalogManager() {
     );
   }
 
-  const q = query.trim().toLowerCase();
-  const visible = items.filter((item) => {
-    if (!q) return true;
-    return (
-      item.name.toLowerCase().includes(q) ||
-      (item.category ?? '').toLowerCase().includes(q) ||
-      item.kind.toLowerCase().includes(q)
-    );
-  });
+  const visible = items.items;
 
   return (
     <section>
@@ -141,7 +153,7 @@ export function CatalogManager() {
 
       {visible.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-line py-14 text-fg-3">
-          <p>{query ? 'Nothing matches that search.' : 'No catalog items yet.'}</p>
+          <p>{debouncedQuery ? 'Nothing matches that search.' : 'No catalog items yet.'}</p>
         </div>
       ) : (
         <div className="table-wrap">
@@ -217,12 +229,20 @@ export function CatalogManager() {
         </div>
       )}
 
+      <AdminPagination
+        data={items}
+        label="catalog items"
+        loading={loading}
+        onPageChange={setPage}
+      />
+
       {editing ? (
         <CatalogForm
           target={editing}
           onDone={() => {
             setEditing(null);
-            void load();
+            if (editing === 'new' && page !== 1) setPage(1);
+            else void load();
           }}
           onCancel={() => setEditing(null)}
         />

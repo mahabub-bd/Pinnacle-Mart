@@ -4,19 +4,20 @@ import { useCallback, useEffect, useState } from 'react';
 import { adminFetch } from '@/lib/admin-client';
 import { formatDate, formatRelative, statusLabel } from '@/lib/format';
 import type { Inquiry, InquiryList, InquiryStatus, Role } from '@pinnacle/types';
-import { Alert, ArrowRight, ChevronLeft, ChevronRight, Close, Loader, Mail, Phone, Trash } from '../icons';
+import { Alert, ArrowRight, CheckCircle, ChevronLeft, ChevronRight, Close, Inbox, Layers, Loader, Mail, Phone, Spark, Trash } from '../icons';
 import { AdminModal } from './modal';
 import { AdminListToolbar } from './list-toolbar';
 import { PageHeader } from './page-header';
+import { AdminTabs, type AdminTabTone } from './tabs';
 import { Toast, useToast } from './toast';
 
-const tabs: { value: string; label: string }[] = [
-  { value: 'ALL', label: 'All' },
-  { value: 'NEW', label: 'New' },
-  { value: 'CONTACTED', label: 'Contacted' },
-  { value: 'QUALIFIED', label: 'Qualified' },
-  { value: 'WON', label: 'Won' },
-  { value: 'LOST', label: 'Lost' },
+const tabs: { value: string; label: string; tone?: AdminTabTone; Icon: typeof Inbox }[] = [
+  { value: 'ALL', label: 'All', Icon: Layers },
+  { value: 'NEW', label: 'New', tone: 'new', Icon: Inbox },
+  { value: 'CONTACTED', label: 'Contacted', tone: 'contacted', Icon: Mail },
+  { value: 'QUALIFIED', label: 'Qualified', tone: 'qualified', Icon: Spark },
+  { value: 'WON', label: 'Won', tone: 'won', Icon: CheckCircle },
+  { value: 'LOST', label: 'Lost', tone: 'lost', Icon: Close },
 ];
 
 const statuses: InquiryStatus[] = ['NEW', 'CONTACTED', 'QUALIFIED', 'WON', 'LOST'];
@@ -158,28 +159,27 @@ export function InquiryBoard({ role }: { role: Role }) {
         description="Everything submitted through the website contact form. Move each one through the pipeline and keep notes on the call."
       />
 
+      <AdminTabs
+        variant="menu"
+        menuColumns={6}
+        items={tabs.map(({ value, label, tone, Icon }) => ({
+          value,
+          label,
+          tone,
+          count: counts[value] ?? 0,
+          icon: <Icon size={16} />,
+        }))}
+        value={status}
+        onChange={setStatus}
+        ariaLabel="Filter by status"
+      />
+
       <AdminListToolbar
         search={search}
         onSearchChange={setSearch}
         searchLabel="Search enquiries"
         placeholder="Name, company, email or message…"
-      >
-        <div className="tabs" role="tablist" aria-label="Filter by status">
-          {tabs.map((tab) => (
-            <button
-              key={tab.value}
-              type="button"
-              role="tab"
-              aria-selected={status === tab.value}
-              className="tab"
-              onClick={() => setStatus(tab.value)}
-            >
-              {tab.label}
-              <span className="tab__count">{counts[tab.value] ?? 0}</span>
-            </button>
-          ))}
-        </div>
-      </AdminListToolbar>
+      />
 
       <div className="panel">
         {error ? (

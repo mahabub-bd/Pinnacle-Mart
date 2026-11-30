@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { AccountType, ExpenseCategory, InvoiceStatus, JournalSourceType, PaymentMethod, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { listWithPagination, type AdminListQuery } from '../../common/pagination';
 import { CreateExpenseDto, CreateInvoiceDto, CreatePaymentDto, UpdateExpenseDto, UpdateInvoiceDto, UpdateCatalogItemDto, UpsertCatalogItemDto } from './dto';
 import { computeTotals } from './invoice-calculations';
 import {
@@ -43,10 +44,35 @@ export class InvoicesService {
     private readonly journal: JournalPostingService,
   ) {}
 
-  findAll() {
-    return this.prisma.invoice
-      .findMany({ include: invoiceInclude, orderBy: [{ issueDate: 'desc' }, { createdAt: 'desc' }] })
-      .then((rows) => rows.map(withTotals));
+  findAll(query: AdminListQuery = {}) {
+    const search = query.search?.trim();
+    const status = search?.toUpperCase();
+    const statusFilter = Object.values(InvoiceStatus).includes(status as InvoiceStatus)
+      ? [{ status: status as InvoiceStatus }]
+      : [];
+    const where: Prisma.InvoiceWhereInput = search
+      ? {
+          OR: [
+            { number: { contains: search, mode: 'insensitive' } },
+            { clientName: { contains: search, mode: 'insensitive' } },
+            ...statusFilter,
+          ],
+        }
+      : {};
+    const orderBy = [{ issueDate: 'desc' as const }, { createdAt: 'desc' as const }];
+    return listWithPagination(
+      query.page,
+      () => this.prisma.invoice.count({ where }),
+      async (skip, take) =>
+        (
+          await this.prisma.invoice.findMany({
+            where,
+            include: invoiceInclude,
+            orderBy,
+            ...(skip !== undefined ? { skip, take } : {}),
+          })
+        ).map(withTotals),
+    );
   }
 
   async findOne(id: string) {
@@ -314,14 +340,68 @@ export class ExpensesService {
     private readonly journal: JournalPostingService,
   ) {}
 
-  findAll() {
-    return this.prisma.expense.findMany({
-      include: {
-        expenseAccount: { select: { id: true, code: true, name: true, active: true } },
-        paymentAccount: { select: { id: true, code: true, name: true, active: true } },
-      },
-      orderBy: { spentAt: 'desc' },
-    });
+  async findAll(query: AdminListQuery = {}) {
+    const search = query.search?.trim();
+    const validCategory = Object.values(ExpenseCategory).includes(query.category as ExpenseCategory)
+      ? (query.category as ExpenseCategory)
+      : undefined;
+    const searchCategory = search?.toUpperCase();
+    const searchCategoryFilter = Object.values(ExpenseCategory).includes(searchCategory as ExpenseCategory)
+      ? [{ category: searchCategory as ExpenseCategory }]
+      : [];
+    const where: Prisma.ExpenseWhereInput = {
+      ...(validCategory ? { category: validCategory } : {}),
+      ...(search
+        ? {
+            OR: [
+              { description: { contains: search, mode: 'insensitive' } },
+              { vendor: { contains: search, mode: 'insensitive' } },
+              ...searchCategoryFilter,
+            ],
+          }
+        : {}),
+    };
+    const orderBy = { spentAt: 'desc' as const };
+    const result = await listWithPagination(
+      query.page,
+      () => this.prisma.expense.count({ where }),
+      (skip, take) =>
+        this.prisma.expense.findMany({
+          where,
+          include: {
+            expenseAccount: { select: { id: true, code: true, name: true, active: true } },
+            paymentAccount: { select: { id: true, code: true, name: true, active: true } },
+          },
+          orderBy,
+          ...(skip !== undefined ? { skip, take } : {}),
+        }),
+    );
+
+    if (Array.isArray(result)) return result;
+    const [categoryTotals, visibleTotal, vendorRows] = await Promise.all([
+      this.prisma.expense.groupBy({
+        by: ['category'],
+        _sum: { amountMinor: true },
+      }),
+      this.prisma.expense.aggregate({ where, _sum: { amountMinor: true } }),
+      this.prisma.expense.findMany({
+        where: { vendor: { not: null } },
+        select: { vendor: true },
+        distinct: ['vendor'],
+        orderBy: { vendor: 'asc' },
+      }),
+    ]);
+    return {
+      ...result,
+      categoryTotals: categoryTotals.map((row) => ({
+        category: row.category,
+        total: row._sum.amountMinor ?? 0,
+      })),
+      visibleTotal: visibleTotal._sum.amountMinor ?? 0,
+      vendors: vendorRows
+        .map((row) => row.vendor?.trim())
+        .filter((vendor): vendor is string => Boolean(vendor)),
+    };
   }
 
   async create(dto: CreateExpenseDto) {
@@ -430,10 +510,30 @@ export class ExpensesService {
 export class CatalogService {
   constructor(private readonly prisma: PrismaService) {}
 
-  findAll() {
-    return this.prisma.catalogItem.findMany({
-      orderBy: [{ kind: 'asc' }, { name: 'asc' }],
-    });
+  findAll(query: AdminListQuery = {}) {
+    const search = query.search?.trim();
+    const where = search
+      ? {
+          OR: [
+            { name: { contains: search, mode: 'insensitive' as const } },
+            { category: { contains: search, mode: 'insensitive' as const } },
+            ...(search.toUpperCase() === 'SERVICE' || search.toUpperCase() === 'PRODUCT'
+              ? [{ kind: search.toUpperCase() as 'SERVICE' | 'PRODUCT' }]
+              : []),
+          ],
+        }
+      : {};
+    const orderBy = [{ kind: 'asc' as const }, { name: 'asc' as const }];
+    return listWithPagination(
+      query.page,
+      () => this.prisma.catalogItem.count({ where }),
+      (skip, take) =>
+        this.prisma.catalogItem.findMany({
+          where,
+          orderBy,
+          ...(skip !== undefined ? { skip, take } : {}),
+        }),
+    );
   }
 
   create(dto: UpsertCatalogItemDto) {

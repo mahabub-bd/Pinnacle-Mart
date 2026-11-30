@@ -3,8 +3,12 @@
 import { adminFetch } from '@/lib/admin-client';
 import { formatDate, formatTaka } from '@/lib/format';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Loader } from '../icons';
+import { Alert, Database, Layers, Loader, Users, Wallet } from '../icons';
 import { PageHeader } from './page-header';
+import { AdminPagination, type PageData } from './pagination';
+import { AdminTabs } from './tabs';
+
+type PageMeta = Pick<PageData<unknown>, 'total' | 'page' | 'pageCount'>;
 
 type Tab = 'account' | 'client' | 'expense' | 'catalog';
 
@@ -21,6 +25,7 @@ type AccountLedger = {
   totalInMinor: number;
   totalOutMinor: number;
   closingBalanceMinor: number;
+  pagination: PageMeta;
 };
 
 type ClientRow = {
@@ -41,6 +46,12 @@ type ExpenseRow = {
   runningTotalMinor: number;
 };
 
+type ExpenseLedger = {
+  rows: ExpenseRow[];
+  totalMinor: number;
+  pagination: PageMeta;
+};
+
 type CatalogRow = {
   catalogItemId: string | null;
   name: string;
@@ -52,34 +63,66 @@ type CatalogRow = {
   invoiceCount: number;
 };
 
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'account', label: 'Account' },
-  { key: 'client', label: 'Client' },
-  { key: 'expense', label: 'Expense' },
-  { key: 'catalog', label: 'Catalog' },
+const TABS: { key: Tab; label: string; description: string; Icon: typeof Database }[] = [
+  {
+    key: 'account',
+    label: 'Account ledger',
+    description: 'Money in, money out and the running balance.',
+    Icon: Database,
+  },
+  {
+    key: 'client',
+    label: 'Client ledger',
+    description: 'Invoiced, collected and outstanding by client.',
+    Icon: Users,
+  },
+  {
+    key: 'expense',
+    label: 'Expense ledger',
+    description: 'The expense register, category by category.',
+    Icon: Wallet,
+  },
+  {
+    key: 'catalog',
+    label: 'Catalog ledger',
+    description: 'Item-wise sales, purchase cost and margin.',
+    Icon: Layers,
+  },
 ];
 
 export function LedgersView() {
   const [tab, setTab] = useState<Tab>('account');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(false);
   const [account, setAccount] = useState<AccountLedger | null>(null);
-  const [clients, setClients] = useState<ClientRow[] | null>(null);
-  const [expenses, setExpenses] = useState<{ rows: ExpenseRow[]; totalMinor: number } | null>(null);
-  const [catalog, setCatalog] = useState<CatalogRow[] | null>(null);
+  const [clients, setClients] = useState<PageData<ClientRow> | null>(null);
+  const [expenses, setExpenses] = useState<ExpenseLedger | null>(null);
+  const [catalog, setCatalog] = useState<PageData<CatalogRow> | null>(null);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
-      const qs = from || to ? `?${new URLSearchParams({ ...(from && { from }), ...(to && { to }) })}` : '';
+      const params = new URLSearchParams({ page: String(page) });
+      if (from) params.set('from', from);
+      if (to) params.set('to', to);
+      const qs = `?${params.toString()}`;
       setError('');
       if (tab === 'account') setAccount(await adminFetch<AccountLedger>(`ledger/account${qs}`));
-      if (tab === 'client') setClients(await adminFetch<ClientRow[]>('ledger/client'));
-      if (tab === 'expense') setExpenses(await adminFetch<{ rows: ExpenseRow[]; totalMinor: number }>(`ledger/expense${qs}`));
-      if (tab === 'catalog') setCatalog(await adminFetch<CatalogRow[]>('ledger/catalog'));
+      if (tab === 'client') setClients(await adminFetch<PageData<ClientRow>>(`ledger/client${qs}`));
+      if (tab === 'expense') setExpenses(await adminFetch<ExpenseLedger>(`ledger/expense${qs}`));
+      if (tab === 'catalog') setCatalog(await adminFetch<PageData<CatalogRow>>(`ledger/catalog${qs}`));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load the ledger.');
+    } finally {
+      setLoading(false);
     }
+  }, [tab, from, to, page]);
+
+  useEffect(() => {
+    setPage(1);
   }, [tab, from, to]);
 
   useEffect(() => {
@@ -119,20 +162,19 @@ export function LedgersView() {
         }
       />
 
-      <div className="tabs mb-6" role="tablist" aria-label="Ledger type">
-        {TABS.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            role="tab"
-            className="tab"
-            aria-selected={tab === item.key}
-            onClick={() => setTab(item.key)}
-          >
-            {item.label} ledger
-          </button>
-        ))}
-      </div>
+      <AdminTabs
+        variant="menu"
+        className="mb-6"
+        items={TABS.map(({ key, label, description, Icon }) => ({
+          value: key,
+          label,
+          description,
+          icon: <Icon size={16} />,
+        }))}
+        value={tab}
+        onChange={(value) => setTab(value as Tab)}
+        ariaLabel="Ledger type"
+      />
 
       {error ? (
         <div className="mb-4 flex items-center gap-2 rounded-lg border border-danger-wash bg-danger-wash px-3.5 py-3 text-sm text-danger">
@@ -142,15 +184,15 @@ export function LedgersView() {
 
       {tab === 'account' ? (
         account ? (
-          <AccountTable ledger={account} />
+          <AccountTable ledger={account} loading={loading} onPageChange={setPage} />
         ) : (
           <Loading />
         )
       ) : null}
 
-      {tab === 'client' ? clients ? <ClientTable rows={clients} /> : <Loading /> : null}
-      {tab === 'expense' ? expenses ? <ExpenseTable data={expenses} /> : <Loading /> : null}
-      {tab === 'catalog' ? catalog ? <CatalogTable rows={catalog} /> : <Loading /> : null}
+      {tab === 'client' ? clients ? <ClientTable data={clients} loading={loading} onPageChange={setPage} /> : <Loading /> : null}
+      {tab === 'expense' ? expenses ? <ExpenseTable data={expenses} loading={loading} onPageChange={setPage} /> : <Loading /> : null}
+      {tab === 'catalog' ? catalog ? <CatalogTable data={catalog} loading={loading} onPageChange={setPage} /> : <Loading /> : null}
     </section>
   );
 }
@@ -163,7 +205,7 @@ function Loading() {
   );
 }
 
-function AccountTable({ ledger }: { ledger: AccountLedger }) {
+function AccountTable({ ledger, loading, onPageChange }: { ledger: AccountLedger; loading: boolean; onPageChange: (page: number) => void }) {
   return (
     <>
       <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
@@ -215,51 +257,61 @@ function AccountTable({ ledger }: { ledger: AccountLedger }) {
           </tbody>
         </table>
       </div>
+      <AdminPagination
+        data={ledger.pagination}
+        label="entries"
+        loading={loading}
+        onPageChange={onPageChange}
+      />
     </>
   );
 }
 
-function ClientTable({ rows }: { rows: ClientRow[] }) {
+function ClientTable({ data, loading, onPageChange }: { data: PageData<ClientRow>; loading: boolean; onPageChange: (page: number) => void }) {
+  const rows = data.items;
   if (rows.length === 0) {
     return <p className="text-sm text-fg-3">No invoices yet, so no client statements.</p>;
   }
   return (
-    <div className="table-wrap">
-      <table className="table">
-        <thead>
-          <tr>
-            <th>Client</th>
-            <th>Invoices</th>
-            <th>Invoiced</th>
-            <th>Collected</th>
-            <th>Outstanding</th>
-            <th>Last activity</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.clientName}>
-              <td>
-                <p className="block font-medium leading-[1.35] text-fg">{row.clientName}</p>
-              </td>
-              <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{row.invoiceCount}</td>
-              <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{formatTaka(row.invoicedMinor)}</td>
-              <td className="whitespace-nowrap font-mono text-xs tabular-nums text-green-700">{formatTaka(row.collectedMinor)}</td>
-              <td className={`whitespace-nowrap font-mono text-xs tabular-nums ${row.outstandingMinor > 0 ? 'font-semibold text-red-700' : 'text-fg-3'}`}>
-                {formatTaka(row.outstandingMinor)}
-              </td>
-              <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">
-                {row.lastActivity ? formatDate(row.lastActivity) : '—'}
-              </td>
+    <>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Invoices</th>
+              <th>Invoiced</th>
+              <th>Collected</th>
+              <th>Outstanding</th>
+              <th>Last activity</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.clientName}>
+                <td>
+                  <p className="block font-medium leading-[1.35] text-fg">{row.clientName}</p>
+                </td>
+                <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{row.invoiceCount}</td>
+                <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{formatTaka(row.invoicedMinor)}</td>
+                <td className="whitespace-nowrap font-mono text-xs tabular-nums text-green-700">{formatTaka(row.collectedMinor)}</td>
+                <td className={`whitespace-nowrap font-mono text-xs tabular-nums ${row.outstandingMinor > 0 ? 'font-semibold text-red-700' : 'text-fg-3'}`}>
+                  {formatTaka(row.outstandingMinor)}
+                </td>
+                <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">
+                  {row.lastActivity ? formatDate(row.lastActivity) : '—'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <AdminPagination data={data} label="clients" loading={loading} onPageChange={onPageChange} />
+    </>
   );
 }
 
-function ExpenseTable({ data }: { data: { rows: ExpenseRow[]; totalMinor: number } }) {
+function ExpenseTable({ data, loading, onPageChange }: { data: ExpenseLedger; loading: boolean; onPageChange: (page: number) => void }) {
   return (
     <>
       <p className="mb-4 text-sm text-fg-3">
@@ -299,50 +351,60 @@ function ExpenseTable({ data }: { data: { rows: ExpenseRow[]; totalMinor: number
           </tbody>
         </table>
       </div>
+      <AdminPagination
+        data={data.pagination}
+        label="expenses"
+        loading={loading}
+        onPageChange={onPageChange}
+      />
     </>
   );
 }
 
-function CatalogTable({ rows }: { rows: CatalogRow[] }) {
+function CatalogTable({ data, loading, onPageChange }: { data: PageData<CatalogRow>; loading: boolean; onPageChange: (page: number) => void }) {
+  const rows = data.items;
   if (rows.length === 0) {
     return <p className="text-sm text-fg-3">No invoice line items yet. Add catalog items to invoices to populate this ledger.</p>;
   }
   return (
-    <div className="table-wrap">
-      <table className="table">
-        <thead>
-          <tr>
-            <th>Item</th>
-            <th>Qty sold</th>
-            <th>Revenue</th>
-            <th>Purchase cost</th>
-            <th>Margin</th>
-            <th>Invoices</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.catalogItemId ?? row.name}>
-              <td>
-                <p className="block font-medium leading-[1.35] text-fg">{row.name}</p>
-                <p className="mt-[0.1rem] block text-xs leading-[1.4] text-fg-3">
-                  {row.kind === 'UNLINKED' ? 'Not linked to catalog' : row.kind.toLowerCase()}
-                </p>
-              </td>
-              <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{row.quantitySold}</td>
-              <td className="whitespace-nowrap font-mono text-xs tabular-nums">{formatTaka(row.revenueMinor)}</td>
-              <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">
-                {row.purchaseCostMinor ? formatTaka(row.purchaseCostMinor) : '—'}
-              </td>
-              <td className={`whitespace-nowrap font-mono text-xs font-semibold tabular-nums ${row.marginMinor >= 0 ? 'text-green-700' : 'text-red-700'}`}>
-                {formatTaka(row.marginMinor)}
-              </td>
-              <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{row.invoiceCount}</td>
+    <>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Qty sold</th>
+              <th>Revenue</th>
+              <th>Purchase cost</th>
+              <th>Margin</th>
+              <th>Invoices</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.catalogItemId ?? row.name}>
+                <td>
+                  <p className="block font-medium leading-[1.35] text-fg">{row.name}</p>
+                  <p className="mt-[0.1rem] block text-xs leading-[1.4] text-fg-3">
+                    {row.kind === 'UNLINKED' ? 'Not linked to catalog' : row.kind.toLowerCase()}
+                  </p>
+                </td>
+                <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{row.quantitySold}</td>
+                <td className="whitespace-nowrap font-mono text-xs tabular-nums">{formatTaka(row.revenueMinor)}</td>
+                <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">
+                  {row.purchaseCostMinor ? formatTaka(row.purchaseCostMinor) : '—'}
+                </td>
+                <td className={`whitespace-nowrap font-mono text-xs font-semibold tabular-nums ${row.marginMinor >= 0 ? 'text-green-700' : 'text-red-700'}`}>
+                  {formatTaka(row.marginMinor)}
+                </td>
+                <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{row.invoiceCount}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <AdminPagination data={data} label="catalog items" loading={loading} onPageChange={onPageChange} />
+    </>
   );
 }
 

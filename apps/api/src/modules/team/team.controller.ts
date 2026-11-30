@@ -1,8 +1,9 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Public } from '../../common/public.decorator';
 import { Roles } from '../../common/roles.decorator';
+import type { AdminListQuery } from '../../common/pagination';
 import { CreateTeamMemberDto, UpdateTeamMemberDto } from './dto';
 import { TeamService } from './team.service';
 
@@ -28,8 +29,8 @@ export class AdminTeamController {
 
   @Get()
   @ApiOperation({ summary: 'List all team members (admin)' })
-  findAll() {
-    return this.team.findAll();
+  findAll(@Query() query: AdminListQuery) {
+    return this.team.findAll(query);
   }
 
   @Post()

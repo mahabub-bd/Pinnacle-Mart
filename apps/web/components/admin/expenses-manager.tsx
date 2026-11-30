@@ -2,12 +2,14 @@
 
 import { adminFetch } from '@/lib/admin-client';
 import { formatDate, formatTaka, parseTaka } from '@/lib/format';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Loader, Pencil, Trash, Wallet } from '../icons';
 import { AdminListToolbar } from './list-toolbar';
 import { AdminModal } from './modal';
 import { PageHeader } from './page-header';
+import { AdminPagination, type PageData } from './pagination';
 import { Toast, useToast } from './toast';
+import { AdminTabs } from './tabs';
 
 type Expense = {
   id: string;
@@ -26,6 +28,11 @@ type Expense = {
 };
 
 type AccountOption = { id: string; code: string; name: string };
+type ExpenseList = PageData<Expense> & {
+  categoryTotals: { category: string; total: number }[];
+  visibleTotal: number;
+  vendors: string[];
+};
 
 const CATEGORY_LABELS: Record<string, string> = {
   SALARY: 'Salary',
@@ -83,56 +90,51 @@ const emptyDraft = (): Draft => ({
 });
 
 export function ExpensesManager() {
-  const [expenses, setExpenses] = useState<Expense[] | null>(null);
+  const [expenses, setExpenses] = useState<ExpenseList | null>(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<Expense | 'new' | null>(null);
   const { toast, show: showToast, clear } = useToast();
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
-      setExpenses(await adminFetch<Expense[]>('expenses'));
+      const params = new URLSearchParams({ page: String(page) });
+      if (debouncedQuery) params.set('search', debouncedQuery);
+      if (categoryFilter !== 'ALL') params.set('category', categoryFilter);
+      const result = await adminFetch<ExpenseList>(`expenses?${params.toString()}`);
+      setExpenses(result);
+      if (result.page !== page) setPage(result.page);
       setError('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load expenses.');
+    } finally {
+      setLoading(false);
     }
-  }, []);
+  }, [page, debouncedQuery, categoryFilter]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQuery(query.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedQuery, categoryFilter]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  const visible = useMemo(() => {
-    const rows = expenses ?? [];
-    const q = query.trim().toLowerCase();
-    return rows.filter((expense) => {
-      if (categoryFilter !== 'ALL' && expense.category !== categoryFilter) return false;
-      if (!q) return true;
-      return (
-        expense.description.toLowerCase().includes(q) ||
-        (expense.vendor ?? '').toLowerCase().includes(q) ||
-        expense.category.toLowerCase().includes(q)
-      );
-    });
-  }, [expenses, query, categoryFilter]);
-
-  const categoryTotals = useMemo(() => {
-    const rows = expenses ?? [];
-    const totals = new Map<string, number>();
-    for (const expense of rows) {
-      totals.set(expense.category, (totals.get(expense.category) ?? 0) + expense.amountMinor);
-    }
-    return CATEGORY_KEYS.map((key) => ({ key, total: totals.get(key) ?? 0 })).filter(
-      (row) => row.total > 0,
-    );
-  }, [expenses]);
-
-  const visibleTotal = visible.reduce((sum, expense) => sum + expense.amountMinor, 0);
-  const vendorOptions = useMemo(
-    () => [...new Set((expenses ?? []).map((expense) => expense.vendor?.trim()).filter((vendor): vendor is string => Boolean(vendor)))].sort((a, b) => a.localeCompare(b)),
-    [expenses],
-  );
+  const visible = expenses?.items ?? [];
+  const categoryTotals = (expenses?.categoryTotals ?? [])
+    .map((row) => ({ key: row.category, total: row.total }))
+    .filter((row) => row.total > 0);
+  const vendorOptions = expenses?.vendors ?? [];
 
   async function handleDelete(expense: Expense) {
     if (!window.confirm(`Delete "${expense.description}"?`)) return;
@@ -169,36 +171,25 @@ export function ExpensesManager() {
         primaryAction={{ label: 'Add expense', onClick: () => setEditing('new') }}
       />
 
+      <AdminTabs
+        variant="menu"
+        menuColumns={6}
+        items={[{ value: 'ALL', label: 'All', icon: <Wallet size={16} /> }, ...CATEGORY_KEYS.map((key) => ({
+          value: key,
+          label: CATEGORY_LABELS[key],
+          icon: <Wallet size={16} />,
+        }))]}
+        value={categoryFilter}
+        onChange={setCategoryFilter}
+        ariaLabel="Filter by category"
+      />
+
       <AdminListToolbar
         search={query}
         onSearchChange={setQuery}
         searchLabel="Search expenses"
         placeholder="Search description, vendor or category…"
-      >
-        <div className="tabs" role="tablist" aria-label="Filter by category">
-          <button
-            type="button"
-            role="tab"
-            className="tab"
-            aria-selected={categoryFilter === 'ALL'}
-            onClick={() => setCategoryFilter('ALL')}
-          >
-            All
-          </button>
-          {CATEGORY_KEYS.map((key) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              className="tab"
-              aria-selected={categoryFilter === key}
-              onClick={() => setCategoryFilter(key)}
-            >
-              {CATEGORY_LABELS[key]}
-            </button>
-          ))}
-        </div>
-      </AdminListToolbar>
+      />
 
       {visible.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-line py-14 text-fg-3">
@@ -213,8 +204,11 @@ export function ExpensesManager() {
                 <tr>
                   <th>Date</th>
                   <th>Description</th>
+                  <th>Vendor</th>
                   <th>Category</th>
-                  <th>Amount</th>
+                  <th>Amount (BDT)</th>
+                  <th>Source amount</th>
+                  <th>Exchange rate</th>
                   <th aria-label="Actions" />
                 </tr>
               </thead>
@@ -225,21 +219,20 @@ export function ExpensesManager() {
                       {formatDate(expense.spentAt)}
                     </td>
                     <td>
-                      <p className="block font-medium leading-[1.35] text-fg">{expense.description}</p>
-                      {expense.vendor ? (
-                        <p className="mt-[0.1rem] block text-xs leading-[1.4] text-fg-3">{expense.vendor}</p>
-                      ) : null}
+                      <span className="font-medium leading-[1.35] text-fg">{expense.description}</span>
                     </td>
+                    <td>{expense.vendor || '—'}</td>
                     <td>
                       <span className="badge">{CATEGORY_LABELS[expense.category] ?? expense.category}</span>
                     </td>
-                    <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">
-                      {formatTaka(expense.amountMinor)}
-                      {expense.currency === 'USD' ? (
-                        <span className="mt-1 block text-[10px] text-fg-3">
-                          USD ${(expense.sourceAmountMinor / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · rate {expense.usdToBdtRate}
-                        </span>
-                      ) : null}
+                    <td className="table__mono">{formatTaka(expense.amountMinor)}</td>
+                    <td className="table__mono">
+                      {expense.currency === 'USD'
+                        ? `USD $${(expense.sourceAmountMinor / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                        : '—'}
+                    </td>
+                    <td className="table__mono">
+                      {expense.currency === 'USD' ? expense.usdToBdtRate : '—'}
                     </td>
                     <td>
                       <div className="table__actions">
@@ -269,7 +262,7 @@ export function ExpensesManager() {
 
           <footer className="mt-4 flex flex-wrap items-center justify-between gap-4">
             <span className="mono text-[11px]">
-              {visible.length} of {expenses.length} · {formatTaka(visibleTotal)} shown
+              {visible.length} of {expenses.total} · {formatTaka(expenses.visibleTotal)} total for these filters
             </span>
             {categoryTotals.length > 0 ? (
               <div className="flex flex-wrap gap-x-6 gap-y-2">
@@ -282,6 +275,12 @@ export function ExpensesManager() {
               </div>
             ) : null}
           </footer>
+          <AdminPagination
+            data={expenses}
+            label="expenses"
+            loading={loading}
+            onPageChange={setPage}
+          />
         </>
       )}
 
@@ -291,7 +290,8 @@ export function ExpensesManager() {
           vendorOptions={vendorOptions}
           onDone={() => {
             setEditing(null);
-            void load();
+            if (editing === 'new' && page !== 1) setPage(1);
+            else void load();
           }}
           onCancel={() => setEditing(null)}
         />

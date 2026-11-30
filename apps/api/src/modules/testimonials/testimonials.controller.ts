@@ -1,8 +1,9 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Public } from '../../common/public.decorator';
 import { Roles } from '../../common/roles.decorator';
+import type { AdminListQuery } from '../../common/pagination';
 import { CreateTestimonialDto, UpdateTestimonialDto } from './dto';
 import { TestimonialsService } from './testimonials.service';
 
@@ -28,8 +29,8 @@ export class AdminTestimonialsController {
 
   @Get()
   @ApiOperation({ summary: 'List all testimonials (admin)' })
-  findAll() {
-    return this.testimonials.findAll();
+  findAll(@Query() query: AdminListQuery) {
+    return this.testimonials.findAll(query);
   }
 
   @Post()

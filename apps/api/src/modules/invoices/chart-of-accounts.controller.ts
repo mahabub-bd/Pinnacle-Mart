@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Roles } from '../../common/roles.decorator';
+import type { AdminListQuery } from '../../common/pagination';
 import { ChartOfAccountsService } from './chart-of-accounts.service';
 import { CreateChartAccountDto, CreateFundsTransferDto, CreateOpeningBalanceDto, UpdateChartAccountDto } from './chart-of-accounts.dto';
 
@@ -14,8 +15,8 @@ export class ChartOfAccountsController {
 
   @Get()
   @ApiOperation({ summary: 'List accounts with current balances' })
-  findAll() {
-    return this.accounts.findAll();
+  findAll(@Query() query: AdminListQuery) {
+    return this.accounts.findAll(query);
   }
 
   @Get('payment-accounts')

@@ -50,7 +50,7 @@
     @apply whitespace-nowrap border-b border-line bg-surface-2 px-[0.65rem] py-[0.55rem] text-left font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-fg-3;
   }
   .table td {
-    @apply border-b border-line px-[0.65rem] py-[0.7rem] align-middle;
+    @apply whitespace-nowrap border-b border-line px-[0.65rem] py-[0.7rem] align-middle;
   }
   .table th:first-child,
   .table td:first-child {
@@ -115,28 +115,7 @@
     @apply bg-surface-2 text-fg-3;
   }
 
-  /* toolbar + tabs */
-  .toolbar {
-    @apply mb-5 mt-4 flex flex-wrap items-center gap-3;
-  }
-  .admin-list-toolbar {
-    @apply mb-6 mt-4 flex flex-wrap items-center gap-4;
-  }
-  .admin-list-toolbar .search {
-      @apply min-w-[14rem] max-w-[24rem] flex-1;
-  }
-  .admin-list-toolbar .search .input {
-      @apply h-[2rem] min-h-0;
-  }
-  .admin-list-toolbar .btn {
-    @apply h-[2.25rem] min-h-0 shrink-0;
-  }
-  .admin-list-toolbar .btn--primary {
-    @apply ml-auto;
-  }
-  .search {
-    @apply relative min-w-[12rem] max-w-[22rem] flex-1 [&_svg]:pointer-events-none [&_svg]:absolute [&_svg]:left-[0.65rem] [&_svg]:top-1/2 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:-translate-y-1/2 [&_svg]:text-fg-3 [&_.input]:min-h-[2.25rem] [&_.input]:pl-[2.1rem]! [&_.input]:text-sm;
-  }
+  /* tabs */
   .tabs {
     @apply flex flex-wrap gap-1 rounded-[4px] border border-line bg-surface p-1;
   }
@@ -145,6 +124,114 @@
   }
   .tab__count {
     @apply font-mono text-[9px] tabular-nums text-fg-3;
+  }
+
+  /* underline tab rail — used for page-level tab menus */
+  .admin-tabs {
+    @apply flex items-end border-b border-line;
+  }
+  .admin-tabs__list {
+    @apply -mb-px flex min-w-0 items-end gap-1 overflow-x-auto;
+    scrollbar-width: none;
+  }
+  .admin-tabs__list::-webkit-scrollbar {
+    display: none;
+  }
+  .admin-tab {
+    @apply inline-flex shrink-0 items-center gap-[0.45rem] whitespace-nowrap border-b-2 border-transparent px-[0.65rem] pb-[0.65rem] pt-[0.5rem] text-[13px] text-fg-3 transition-colors duration-150 hover:text-fg;
+  }
+  .admin-tab[aria-selected='true'] {
+    @apply border-accent text-fg;
+  }
+  .admin-tab__dot {
+    @apply h-[6px] w-[6px] flex-none rounded-full bg-fg-3;
+  }
+  .admin-tab[data-tone='new'] .admin-tab__dot {
+    @apply bg-accent-bright;
+  }
+  .admin-tab[data-tone='contacted'] .admin-tab__dot {
+    @apply bg-warn;
+  }
+  .admin-tab[data-tone='qualified'] .admin-tab__dot {
+    @apply bg-fg-2;
+  }
+  .admin-tab[data-tone='won'] .admin-tab__dot {
+    @apply bg-ok;
+  }
+  .admin-tab[data-tone='lost'] .admin-tab__dot {
+    @apply bg-line-strong;
+  }
+  .admin-tab__count {
+    @apply min-w-[1.15rem] rounded-full bg-surface-3 px-[0.3rem] py-[0.05rem] text-center font-mono text-[10px] leading-[1.4] tabular-nums text-fg-3 transition-colors;
+  }
+  .admin-tab[aria-selected='true'] .admin-tab__count {
+    @apply bg-accent-wash text-accent;
+  }
+
+  /* segmented tab menu — icon + description variant */
+  .admin-tabs--menu {
+    @apply border-b-0;
+  }
+  .admin-tab-menu {
+    @apply grid w-full grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-line;
+  }
+  .admin-tab-menu--cols-4 {
+    @apply min-[600px]:grid-cols-2 min-[1180px]:grid-cols-4;
+  }
+  .admin-tab-menu--cols-6 {
+    @apply grid-cols-2 min-[560px]:grid-cols-3 min-[1300px]:grid-cols-6;
+  }
+  .admin-tab-menu__item {
+    @apply relative flex min-w-0 items-center gap-[0.7rem] bg-surface! px-[0.9rem] py-[0.7rem] text-left transition-colors duration-150 hover:bg-surface-2!;
+  }
+  .admin-tab-menu__item[aria-selected='true'] {
+    @apply bg-accent-wash!;
+  }
+  .admin-tab-menu__item[aria-selected='true']::after {
+    content: '';
+    @apply absolute inset-x-0 bottom-0 h-[2px] bg-accent;
+  }
+  .admin-tab-menu__icon {
+    @apply grid h-[1.9rem] w-[1.9rem] flex-none place-items-center rounded-[4px] border border-line bg-surface-2 text-fg-3 transition-colors duration-150;
+  }
+  .admin-tab-menu__item[data-tone='new'] .admin-tab-menu__icon {
+    @apply text-accent-bright;
+  }
+  .admin-tab-menu__item[data-tone='contacted'] .admin-tab-menu__icon {
+    @apply text-warn;
+  }
+  .admin-tab-menu__item[data-tone='qualified'] .admin-tab-menu__icon {
+    @apply text-fg-2;
+  }
+  .admin-tab-menu__item[data-tone='won'] .admin-tab-menu__icon {
+    @apply text-ok;
+  }
+  .admin-tab-menu__item[data-tone='lost'] .admin-tab-menu__icon {
+    @apply text-fg-3;
+  }
+  .admin-tab-menu__item[aria-selected='true'] .admin-tab-menu__icon {
+    @apply border-accent-fill bg-accent-fill text-accent-contrast;
+  }
+  .admin-tab-menu__label {
+    @apply block text-[13px] font-medium leading-[1.3] text-fg;
+  }
+  .admin-tab-menu__hint {
+    @apply mt-[0.1rem] block text-[11px] leading-[1.35] text-fg-3;
+  }
+  .admin-tab-menu__item[aria-selected='true'] .admin-tab-menu__hint {
+    @apply text-fg-2;
+  }
+  .admin-tab-menu__index {
+    @apply ml-auto flex-none self-start font-mono text-[9px] tracking-[0.08em] text-fg-3;
+  }
+  .admin-tab-menu__item[aria-selected='true'] .admin-tab-menu__index {
+    @apply text-accent;
+  }
+  .admin-tab-menu__count {
+    @apply ml-auto min-w-[1.4rem] flex-none rounded-full bg-surface-3 px-[0.35rem] py-[0.08rem] text-center font-mono text-[10px] leading-[1.4] tabular-nums text-fg-3 transition-colors;
+  }
+  .admin-tab-menu__item[aria-selected='true'] .admin-tab-menu__count {
+    @apply bg-accent-fill text-accent-contrast;
   }
 }
 

@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Public } from '../../common/public.decorator';
 import { Roles } from '../../common/roles.decorator';
+import type { AdminListQuery } from '../../common/pagination';
 import { CreateProjectDto, UpdateProjectDto } from './dto';
 import { ProjectsService } from './projects.service';
 
@@ -34,8 +35,8 @@ export class AdminProjectsController {
 
   @Get()
   @ApiOperation({ summary: 'List all projects (admin)' })
-  findAll() {
-    return this.projects.findAll();
+  findAll(@Query() query: AdminListQuery) {
+    return this.projects.findAll(query);
   }
 
   @Post()

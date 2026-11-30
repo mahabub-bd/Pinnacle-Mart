@@ -1,8 +1,9 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Public } from '../../common/public.decorator';
 import { Roles } from '../../common/roles.decorator';
+import type { AdminListQuery } from '../../common/pagination';
 import { CreatePostDto, UpdatePostDto } from './dto';
 import { PostsService } from './posts.service';
 
@@ -34,8 +35,8 @@ export class AdminPostsController {
 
   @Get()
   @ApiOperation({ summary: 'List all posts (admin)' })
-  findAll() {
-    return this.posts.findAll();
+  findAll(@Query() query: AdminListQuery) {
+    return this.posts.findAll(query);
   }
 
   @Post()

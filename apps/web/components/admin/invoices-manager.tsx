@@ -8,6 +8,7 @@ import { Alert, FileText, Loader, Pencil, Plus, Trash } from '../icons';
 import { AdminListToolbar } from './list-toolbar';
 import { AdminModal } from './modal';
 import { PageHeader } from './page-header';
+import { AdminPagination, type PageData } from './pagination';
 import { Toast, useToast } from './toast';
 
 export type InvoiceItemRow = {
@@ -114,33 +115,51 @@ function parseDraftItems(items: DraftItem[]): InvoiceItemRow[] | null {
 }
 
 export function InvoicesManager() {
-  const [invoices, setInvoices] = useState<AdminInvoice[] | null>(null);
+  const [invoices, setInvoices] = useState<PageData<AdminInvoice> | null>(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<AdminInvoice | 'new' | null>(null);
   const [paying, setPaying] = useState<AdminInvoice | null>(null);
   const [pdfSettings, setPdfSettings] = useState<InvoicePdfSettings>({});
   const { toast, show: showToast, clear } = useToast();
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
+      const params = new URLSearchParams({ page: String(page) });
+      if (debouncedQuery) params.set('search', debouncedQuery);
       const [invoiceRows, settings] = await Promise.all([
-        adminFetch<AdminInvoice[]>('invoices'),
+        adminFetch<PageData<AdminInvoice>>(`invoices?${params.toString()}`),
         adminFetch<InvoicePdfSettings>('settings').catch(() => ({} as InvoicePdfSettings)),
       ]);
       setInvoices(invoiceRows);
+      if (invoiceRows.page !== page) setPage(invoiceRows.page);
       setPdfSettings(settings);
       setError('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load invoices.');
+    } finally {
+      setLoading(false);
     }
-  }, []);
+  }, [page, debouncedQuery]);
 
   const handlePaymentError = useCallback((message: string) => showToast(message, 'error'), [showToast]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQuery(query.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedQuery]);
 
   if (error) {
     return (
@@ -162,15 +181,7 @@ export function InvoicesManager() {
     );
   }
 
-  const q = query.trim().toLowerCase();
-  const visible = invoices.filter((invoice) => {
-    if (!q) return true;
-    return (
-      invoice.number.toLowerCase().includes(q) ||
-      invoice.clientName.toLowerCase().includes(q) ||
-      invoice.status.toLowerCase().includes(q)
-    );
-  });
+  const visible = invoices.items;
 
   return (
     <section className="resource">
@@ -189,7 +200,7 @@ export function InvoicesManager() {
       {visible.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-line py-14 text-fg-3">
           <FileText size={22} />
-          <p>{query ? 'Nothing matches that search.' : 'No invoices yet.'}</p>
+          <p>{debouncedQuery ? 'Nothing matches that search.' : 'No invoices yet.'}</p>
         </div>
       ) : (
         <div className="table-wrap">
@@ -279,12 +290,20 @@ export function InvoicesManager() {
         </div>
       )}
 
+      <AdminPagination
+        data={invoices}
+        label="invoices"
+        loading={loading}
+        onPageChange={setPage}
+      />
+
       {editing ? (
         <InvoiceForm
           target={editing}
           onDone={() => {
             setEditing(null);
-            void load();
+            if (editing === 'new' && page !== 1) setPage(1);
+            else void load();
           }}
           onCancel={() => setEditing(null)}
         />

@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ensureUniqueSlug } from '../../common/slug';
+import { listWithPagination, type AdminListQuery } from '../../common/pagination';
 import { CreatePostDto, UpdatePostDto } from './dto';
 
 @Injectable()
@@ -20,10 +21,29 @@ export class PostsService {
     return post;
   }
 
-  findAll() {
-    return this.prisma.post.findMany({
-      orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
-    });
+  findAll(query: AdminListQuery = {}) {
+    const search = query.search?.trim();
+    const where = search
+      ? {
+          OR: [
+            { title: { contains: search, mode: 'insensitive' as const } },
+            { category: { contains: search, mode: 'insensitive' as const } },
+            { author: { contains: search, mode: 'insensitive' as const } },
+            { excerpt: { contains: search, mode: 'insensitive' as const } },
+          ],
+        }
+      : {};
+    const orderBy = [{ publishedAt: 'desc' as const }, { createdAt: 'desc' as const }];
+    return listWithPagination(
+      query.page,
+      () => this.prisma.post.count({ where }),
+      (skip, take) =>
+        this.prisma.post.findMany({
+          where,
+          orderBy,
+          ...(skip !== undefined ? { skip, take } : {}),
+        }),
+    );
   }
 
   async create(dto: CreatePostDto) {

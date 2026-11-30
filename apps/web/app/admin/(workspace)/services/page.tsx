@@ -14,7 +14,6 @@ export default function AdminServicesPage() {
       createLabel="New service"
       emptyTitle="No services yet."
       emptyCopy="Add the first service to populate the home page, the services index and the footer."
-      searchKeys={['title', 'slug', 'tagline']}
       defaults={{
         title: '',
         slug: '',

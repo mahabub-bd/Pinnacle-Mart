@@ -2,13 +2,31 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { AccountType, JournalSourceType, Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  ADMIN_PAGE_SIZE,
+  type AdminListQuery,
+  type PaginatedResult,
+} from '../../common/pagination';
 import { CreateChartAccountDto, CreateFundsTransferDto, CreateOpeningBalanceDto, UpdateChartAccountDto } from './chart-of-accounts.dto';
+
+type ChartAccountWithBalance = Prisma.ChartAccountGetPayload<object> & { balanceMinor: number };
+type AccountSummary = {
+  total: number;
+  active: number;
+  byType: Record<AccountType, { count: number; balanceMinor: number }>;
+};
 
 @Injectable()
 export class ChartOfAccountsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll() {
+  findAll(): Promise<ChartAccountWithBalance[]>;
+  findAll(
+    query: AdminListQuery,
+  ): Promise<
+    ChartAccountWithBalance[] | (PaginatedResult<ChartAccountWithBalance> & { summary: AccountSummary })
+  >;
+  async findAll(query: AdminListQuery = {}) {
     const [accounts, totals] = await Promise.all([
       this.prisma.chartAccount.findMany({ orderBy: { code: 'asc' } }),
       this.prisma.journalLine.groupBy({
@@ -18,7 +36,7 @@ export class ChartOfAccountsService {
     ]);
     const totalsByAccount = new Map(totals.map((row) => [row.accountId, row._sum]));
 
-    return accounts.map((account) => {
+    const balances = accounts.map((account) => {
       const amounts = totalsByAccount.get(account.id);
       const debits = amounts?.debitMinor ?? 0;
       const credits = amounts?.creditMinor ?? 0;
@@ -28,6 +46,38 @@ export class ChartOfAccountsService {
         balanceMinor: debitNormal ? debits - credits : credits - debits,
       };
     });
+
+    const search = query.search?.trim().toLowerCase();
+    const filtered = search
+      ? balances.filter((account) =>
+          [account.code, account.name, account.type].some((value) =>
+            value.toLowerCase().includes(search),
+          ),
+        )
+      : balances;
+    if (query.page === undefined) return filtered;
+
+    const pageCount = Math.max(1, Math.ceil(filtered.length / ADMIN_PAGE_SIZE));
+    const requestedPage = Number(query.page);
+    const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
+      ? Math.min(requestedPage, pageCount)
+      : 1;
+    const byType = {} as AccountSummary['byType'];
+    for (const type of Object.values(AccountType)) {
+      const typeAccounts = balances.filter((account) => account.type === type);
+      byType[type] = {
+        count: typeAccounts.length,
+        balanceMinor: typeAccounts.reduce((sum, account) => sum + account.balanceMinor, 0),
+      };
+    }
+    return {
+      items: filtered.slice((page - 1) * ADMIN_PAGE_SIZE, page * ADMIN_PAGE_SIZE),
+      total: filtered.length,
+      page,
+      limit: ADMIN_PAGE_SIZE,
+      pageCount,
+      summary: { total: balances.length, active: balances.filter((account) => account.active).length, byType },
+    };
   }
 
   paymentAccounts() {

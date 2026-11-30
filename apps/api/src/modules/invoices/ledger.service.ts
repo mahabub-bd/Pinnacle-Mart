@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InvoiceStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { paginateArray } from '../../common/pagination';
 import { computeTotals } from './invoice-calculations';
 
 export interface LedgerEntry {
@@ -20,6 +21,7 @@ export interface AccountLedger {
   totalInMinor: number;
   totalOutMinor: number;
   closingBalanceMinor: number;
+  pagination?: { total: number; page: number; limit: number; pageCount: number };
 }
 
 export interface ClientLedgerRow {
@@ -61,7 +63,7 @@ export class LedgerService {
   constructor(private readonly prisma: PrismaService) {}
 
   /** Money in (payments) and money out (expenses) in one register. */
-  async accountLedger(from?: string, to?: string): Promise<AccountLedger> {
+  async accountLedger(from?: string, to?: string, page?: string): Promise<AccountLedger> {
     const [payments, expenses] = await Promise.all([
       this.prisma.payment.findMany({
         where: { paidAt: range(from, to) },
@@ -101,13 +103,28 @@ export class LedgerService {
       entry.balanceMinor = running;
     }
 
+    const paginated = paginateArray(merged, page);
+    const pagination = Array.isArray(paginated)
+      ? undefined
+      : {
+          total: paginated.total,
+          page: paginated.page,
+          limit: paginated.limit,
+          pageCount: paginated.pageCount,
+        };
     const totalInMinor = merged.reduce((sum, e) => sum + e.debitMinor, 0);
     const totalOutMinor = merged.reduce((sum, e) => sum + e.creditMinor, 0);
-    return { entries: merged, totalInMinor, totalOutMinor, closingBalanceMinor: running };
+    return {
+      entries: Array.isArray(paginated) ? paginated : paginated.items,
+      totalInMinor,
+      totalOutMinor,
+      closingBalanceMinor: running,
+      ...(pagination ? { pagination } : {}),
+    };
   }
 
   /** Per-client statement: invoiced vs collected vs still owed. */
-  async clientLedger(): Promise<ClientLedgerRow[]> {
+  async clientLedger(page?: string) {
     const invoices = await this.prisma.invoice.findMany({
       where: { status: { not: InvoiceStatus.CANCELLED } },
       orderBy: { issueDate: 'asc' },
@@ -149,11 +166,12 @@ export class LedgerService {
       byClient.set(invoice.clientName, row);
     }
 
-    return [...byClient.values()].sort((a, b) => b.outstandingMinor - a.outstandingMinor);
+    const rows = [...byClient.values()].sort((a, b) => b.outstandingMinor - a.outstandingMinor);
+    return paginateArray(rows, page);
   }
 
   /** Chronological expense register with a running total. */
-  async expenseLedger(from?: string, to?: string): Promise<{ rows: ExpenseLedgerRow[]; totalMinor: number }> {
+  async expenseLedger(from?: string, to?: string, page?: string) {
     const expenses = await this.prisma.expense.findMany({
       where: { spentAt: range(from, to) },
       orderBy: { spentAt: 'asc' },
@@ -171,11 +189,24 @@ export class LedgerService {
         runningTotalMinor: running,
       };
     });
-    return { rows, totalMinor: running };
+    const paginated = paginateArray(rows, page);
+    const pagination = Array.isArray(paginated)
+      ? undefined
+      : {
+          total: paginated.total,
+          page: paginated.page,
+          limit: paginated.limit,
+          pageCount: paginated.pageCount,
+        };
+    return {
+      rows: Array.isArray(paginated) ? paginated : paginated.items,
+      totalMinor: running,
+      ...(pagination ? { pagination } : {}),
+    };
   }
 
   /** Item-wise sales: quantity, revenue, purchase cost and margin per catalog item. */
-  async catalogLedger(): Promise<CatalogLedgerRow[]> {
+  async catalogLedger(page?: string) {
     const [items, catalog] = await Promise.all([
       this.prisma.invoiceItem.findMany({
         where: { invoice: { status: { not: InvoiceStatus.CANCELLED } } },
@@ -216,6 +247,6 @@ export class LedgerService {
     for (const row of rows.values()) {
       row.marginMinor = row.revenueMinor - row.purchaseCostMinor;
     }
-    return [...rows.values()].sort((a, b) => b.revenueMinor - a.revenueMinor);
+    return paginateArray([...rows.values()].sort((a, b) => b.revenueMinor - a.revenueMinor), page);
   }
 }

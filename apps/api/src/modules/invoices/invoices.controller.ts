@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestj
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Roles } from '../../common/roles.decorator';
+import type { AdminListQuery } from '../../common/pagination';
 import { AccountingService } from './accounting.service';
 import type { AccountingSummary } from './accounting.service';
 import { LedgerService } from './ledger.service';
@@ -25,8 +26,8 @@ export class AdminInvoicesController {
 
   @Get()
   @ApiOperation({ summary: 'List invoices with computed totals (admin)' })
-  findAll() {
-    return this.invoices.findAll();
+  findAll(@Query() query: AdminListQuery) {
+    return this.invoices.findAll(query);
   }
 
   @Post()
@@ -75,8 +76,8 @@ export class AdminExpensesController {
 
   @Get()
   @ApiOperation({ summary: 'List expenses (admin)' })
-  findAll() {
-    return this.expenses.findAll();
+  findAll(@Query() query: AdminListQuery) {
+    return this.expenses.findAll(query);
   }
 
   @Post()
@@ -118,8 +119,8 @@ export class AdminCatalogController {
 
   @Get()
   @ApiOperation({ summary: 'List catalog items (admin)' })
-  findAll() {
-    return this.catalog.findAll();
+  findAll(@Query() query: AdminListQuery) {
+    return this.catalog.findAll(query);
   }
 
   @Post()
@@ -150,25 +151,33 @@ export class LedgerController {
 
   @Get('account')
   @ApiOperation({ summary: 'Account ledger: money in and out with running balance (admin)' })
-  account(@Query('from') from?: string, @Query('to') to?: string) {
-    return this.ledger.accountLedger(from, to);
+  account(
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('page') page?: string,
+  ) {
+    return this.ledger.accountLedger(from, to, page);
   }
 
   @Get('client')
   @ApiOperation({ summary: 'Client ledger: invoiced vs collected per client (admin)' })
-  client() {
-    return this.ledger.clientLedger();
+  client(@Query('page') page?: string) {
+    return this.ledger.clientLedger(page);
   }
 
   @Get('expense')
   @ApiOperation({ summary: 'Expense ledger: chronological register with running total (admin)' })
-  expense(@Query('from') from?: string, @Query('to') to?: string) {
-    return this.ledger.expenseLedger(from, to);
+  expense(
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('page') page?: string,
+  ) {
+    return this.ledger.expenseLedger(from, to, page);
   }
 
   @Get('catalog')
   @ApiOperation({ summary: 'Catalog ledger: item-wise sales, cost and margin (admin)' })
-  catalog() {
-    return this.ledger.catalogLedger();
+  catalog(@Query('page') page?: string) {
+    return this.ledger.catalogLedger(page);
   }
 }
