@@ -271,7 +271,7 @@ function CatalogForm({
         kind: target.kind,
         category: target.category ?? '',
         unit: target.unit ?? '',
-        currency: target.currency ?? 'BDT',
+        currency: 'BDT',
         sale: (target.salePriceMinor / 100).toFixed(2),
         purchase: (target.purchasePriceMinor / 100).toFixed(2),
         notes: target.notes ?? '',

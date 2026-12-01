@@ -551,6 +551,7 @@ export class CatalogService {
         category: dto.category ?? existing.category ?? undefined,
         unit: dto.unit ?? existing.unit ?? undefined,
         salePriceMinor: dto.salePriceMinor ?? existing.salePriceMinor,
+        currency: dto.currency ?? existing.currency,
         purchasePriceMinor: dto.purchasePriceMinor ?? existing.purchasePriceMinor,
         notes: dto.notes ?? existing.notes ?? undefined,
         active: dto.active ?? existing.active,
