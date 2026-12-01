@@ -7,10 +7,12 @@ import { Alert, Database, Layers, Loader, Users, Wallet } from '../icons';
 import { PageHeader } from './page-header';
 import { AdminPagination, type PageData } from './pagination';
 import { AdminTabs } from './tabs';
+import { VendorsView } from './vendors-view';
+import { VendorLedgerView } from './vendor-ledger-view';
 
 type PageMeta = Pick<PageData<unknown>, 'total' | 'page' | 'pageCount'>;
 
-type Tab = 'account' | 'client' | 'expense' | 'catalog';
+type Tab = 'account' | 'client' | 'expense' | 'catalog' | 'vendors' | 'vendor-ledger';
 
 type AccountLedger = {
   entries: {
@@ -88,10 +90,23 @@ const TABS: { key: Tab; label: string; description: string; Icon: typeof Databas
     description: 'Item-wise sales, purchase cost and margin.',
     Icon: Layers,
   },
+  {
+    key: 'vendors',
+    label: 'Vendor list',
+    description: 'Manage vendors and see their expense history.',
+    Icon: Users,
+  },
+  {
+    key: 'vendor-ledger',
+    label: 'Vendor ledger',
+    description: 'Vendor expenses, totals and date-filtered transactions.',
+    Icon: Wallet,
+  },
 ];
 
 export function LedgersView() {
   const [tab, setTab] = useState<Tab>('account');
+  const [selectedVendorId, setSelectedVendorId] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [page, setPage] = useState(1);
@@ -133,7 +148,7 @@ export function LedgersView() {
     <section>
       <PageHeader
         title="Ledgers"
-        description="Chronological registers of everything financial: money in and out, per-client statements, the expense register and item-wise sales."
+        description="Chronological registers of everything financial: money in and out, client statements, expenses, catalog sales and vendor activity."
         actions={
           (tab === 'account' || tab === 'expense') && (
             <div className="flex items-center gap-2">
@@ -193,6 +208,17 @@ export function LedgersView() {
       {tab === 'client' ? clients ? <ClientTable data={clients} loading={loading} onPageChange={setPage} /> : <Loading /> : null}
       {tab === 'expense' ? expenses ? <ExpenseTable data={expenses} loading={loading} onPageChange={setPage} /> : <Loading /> : null}
       {tab === 'catalog' ? catalog ? <CatalogTable data={catalog} loading={loading} onPageChange={setPage} /> : <Loading /> : null}
+      {tab === 'vendors' ? (
+        <VendorsView
+          onViewLedger={(vendorId) => {
+            setSelectedVendorId(vendorId);
+            setTab('vendor-ledger');
+          }}
+        />
+      ) : null}
+      {tab === 'vendor-ledger' ? (
+        <VendorLedgerView initialVendorId={selectedVendorId || undefined} />
+      ) : null}
     </section>
   );
 }

@@ -355,7 +355,7 @@ export class ExpensesService {
         ? {
             OR: [
               { description: { contains: search, mode: 'insensitive' } },
-              { vendor: { contains: search, mode: 'insensitive' } },
+              { vendor: { is: { name: { contains: search, mode: 'insensitive' } } } },
               ...searchCategoryFilter,
             ],
           }
@@ -369,6 +369,7 @@ export class ExpensesService {
         this.prisma.expense.findMany({
           where,
           include: {
+            vendor: { select: { id: true, name: true, active: true } },
             expenseAccount: { select: { id: true, code: true, name: true, active: true } },
             paymentAccount: { select: { id: true, code: true, name: true, active: true } },
           },
@@ -378,17 +379,16 @@ export class ExpensesService {
     );
 
     if (Array.isArray(result)) return result;
-    const [categoryTotals, visibleTotal, vendorRows] = await Promise.all([
+    const [categoryTotals, visibleTotal, vendorOptions] = await Promise.all([
       this.prisma.expense.groupBy({
         by: ['category'],
         _sum: { amountMinor: true },
       }),
       this.prisma.expense.aggregate({ where, _sum: { amountMinor: true } }),
-      this.prisma.expense.findMany({
-        where: { vendor: { not: null } },
-        select: { vendor: true },
-        distinct: ['vendor'],
-        orderBy: { vendor: 'asc' },
+      this.prisma.vendor.findMany({
+        where: { active: true },
+        select: { id: true, name: true, active: true },
+        orderBy: { name: 'asc' },
       }),
     ]);
     return {
@@ -398,9 +398,7 @@ export class ExpensesService {
         total: row._sum.amountMinor ?? 0,
       })),
       visibleTotal: visibleTotal._sum.amountMinor ?? 0,
-      vendors: vendorRows
-        .map((row) => row.vendor?.trim())
-        .filter((vendor): vendor is string => Boolean(vendor)),
+      vendors: vendorOptions,
     };
   }
 
@@ -412,13 +410,14 @@ export class ExpensesService {
     return this.prisma.$transaction(async (tx) => {
       await this.assertPaymentAccount(tx, paymentAccountId);
       await this.assertExpenseAccount(tx, expenseAccountId);
+      if (dto.vendorId) await this.assertVendor(tx, dto.vendorId);
       const usdToBdtRate = currency === 'USD' ? await this.currentUsdToBdtRate(tx) : 0;
       const amountMinor = currency === 'USD' ? Math.round(dto.amountMinor * usdToBdtRate) : dto.amountMinor;
       const expense = await tx.expense.create({
         data: {
           description: dto.description.trim(),
           category,
-          vendor: dto.vendor?.trim() || null,
+          vendorId: dto.vendorId || null,
           amountMinor,
           currency,
           sourceAmountMinor: dto.amountMinor,
@@ -438,6 +437,7 @@ export class ExpensesService {
       const existing = await tx.expense.findUnique({ where: { id } });
       if (!existing) throw new NotFoundException('That expense no longer exists.');
       const category = dto.category ?? existing.category;
+      const vendorId = dto.vendorId === undefined ? existing.vendorId : dto.vendorId || null;
       const paymentAccountId = dto.paymentAccountId ?? existing.paymentAccountId;
       const expenseAccountId =
         dto.expenseAccountId ??
@@ -448,6 +448,7 @@ export class ExpensesService {
       if (expenseAccountId !== existing.expenseAccountId) {
         await this.assertExpenseAccount(tx, expenseAccountId);
       }
+      if (vendorId && vendorId !== existing.vendorId) await this.assertVendor(tx, vendorId);
       const currency = dto.currency ?? existing.currency;
       const reprice = dto.amountMinor !== undefined || dto.currency !== undefined;
       let amountMinor = existing.amountMinor;
@@ -463,7 +464,7 @@ export class ExpensesService {
         data: {
           ...(dto.description !== undefined ? { description: dto.description.trim() } : {}),
           ...(dto.category !== undefined ? { category } : {}),
-          ...(dto.vendor !== undefined ? { vendor: dto.vendor?.trim() || null } : {}),
+          ...(dto.vendorId !== undefined ? { vendorId } : {}),
           ...(reprice ? { amountMinor, currency, sourceAmountMinor, usdToBdtRate } : {}),
           expenseAccountId,
           paymentAccountId,
@@ -494,6 +495,13 @@ export class ExpensesService {
     const account = await tx.chartAccount.findUnique({ where: { id } });
     if (!account?.active || account.type !== AccountType.EXPENSE) {
       throw new BadRequestException('Choose an active expense account.');
+    }
+  }
+
+  private async assertVendor(tx: Prisma.TransactionClient, id: string): Promise<void> {
+    const vendor = await tx.vendor.findUnique({ where: { id } });
+    if (!vendor?.active) {
+      throw new BadRequestException('Choose an active vendor.');
     }
   }
 

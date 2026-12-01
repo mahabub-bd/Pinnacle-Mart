@@ -337,11 +337,29 @@ model Payment {
   @@index([paymentAccountId])
 }
 
+model Vendor {
+  id             String    @id @default(cuid())
+  name           String
+  normalizedName String    @unique
+  contactName    String?
+  email          String?
+  phone          String?
+  address        String?   @db.Text
+  notes          String?   @db.Text
+  active         Boolean   @default(true)
+  expenses       Expense[]
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([active, name])
+}
+
 model Expense {
   id          String          @id @default(cuid())
   category    ExpenseCategory @default(OTHER)
   description String
-  vendor      String?
+  vendorId    String?
+  vendor      Vendor?         @relation(fields: [vendorId], references: [id], onDelete: SetNull)
   amountMinor Int
   currency    String          @default("BDT")
   sourceAmountMinor Int       @default(0)
@@ -358,6 +376,7 @@ model Expense {
   @@index([category])
   @@index([expenseAccountId])
   @@index([paymentAccountId])
+  @@index([vendorId, spentAt])
 }
 
 enum CatalogKind {

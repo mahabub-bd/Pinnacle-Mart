@@ -180,4 +180,15 @@ export class LedgerController {
   catalog(@Query('page') page?: string) {
     return this.ledger.catalogLedger(page);
   }
+
+  @Get('vendor/:vendorId')
+  @ApiOperation({ summary: 'Vendor ledger: expenses by vendor and date range (admin)' })
+  vendor(
+    @Param('vendorId') vendorId: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('page') page?: string,
+  ) {
+    return this.ledger.vendorLedger(vendorId, from, to, page);
+  }
 }

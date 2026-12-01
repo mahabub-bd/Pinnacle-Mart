@@ -15,7 +15,7 @@ type Expense = {
   id: string;
   category: string;
   description: string;
-  vendor?: string | null;
+  vendor: VendorOption | null;
   amountMinor: number;
   currency: 'BDT' | 'USD';
   sourceAmountMinor: number;
@@ -28,10 +28,11 @@ type Expense = {
 };
 
 type AccountOption = { id: string; code: string; name: string };
+type VendorOption = { id: string; name: string; active: boolean };
 type ExpenseList = PageData<Expense> & {
   categoryTotals: { category: string; total: number }[];
   visibleTotal: number;
-  vendors: string[];
+  vendors: VendorOption[];
 };
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -70,7 +71,7 @@ const CATEGORY_ACCOUNT: Record<string, string> = {
 type Draft = {
   description: string;
   category: string;
-  vendor: string;
+  vendorId: string;
   amount: string;
   currency: 'BDT' | 'USD';
   expenseAccountId: string;
@@ -81,7 +82,7 @@ type Draft = {
 const emptyDraft = (): Draft => ({
   description: '',
   category: 'OTHER',
-  vendor: '',
+  vendorId: '',
   amount: '',
   currency: 'BDT',
   expenseAccountId: 'account_5060',
@@ -221,7 +222,7 @@ export function ExpensesManager() {
                     <td>
                       <span className="font-medium leading-[1.35] text-fg">{expense.description}</span>
                     </td>
-                    <td>{expense.vendor || '—'}</td>
+                    <td>{expense.vendor?.name ?? '—'}</td>
                     <td>
                       <span className="badge">{CATEGORY_LABELS[expense.category] ?? expense.category}</span>
                     </td>
@@ -309,7 +310,7 @@ function ExpenseForm({
   onCancel,
 }: {
   target: Expense | 'new';
-  vendorOptions: string[];
+  vendorOptions: VendorOption[];
   onDone: () => void;
   onCancel: () => void;
 }) {
@@ -320,7 +321,7 @@ function ExpenseForm({
       : {
         description: target.description,
         category: target.category,
-        vendor: target.vendor ?? '',
+        vendorId: target.vendor?.id ?? '',
         amount: ((target.currency === 'USD' ? target.sourceAmountMinor : target.amountMinor) / 100).toFixed(2),
         currency: target.currency ?? 'BDT',
         expenseAccountId: target.expenseAccountId,
@@ -334,6 +335,9 @@ function ExpenseForm({
   const [accountError, setAccountError] = useState('');
   const [usdToBdtRate, setUsdToBdtRate] = useState<number | null>(null);
   const { toast, show: showToast, clear } = useToast();
+  const availableVendors = target !== 'new' && target.vendor && !vendorOptions.some((vendor) => vendor.id === target.vendor?.id)
+    ? [target.vendor, ...vendorOptions]
+    : vendorOptions;
 
   useEffect(() => {
     Promise.all([
@@ -386,7 +390,7 @@ function ExpenseForm({
       const body = {
         description: draft.description.trim(),
         category: draft.category,
-        vendor: draft.vendor.trim() || undefined,
+        vendorId: draft.vendorId || null,
         amountMinor,
         currency: draft.currency,
         expenseAccountId: draft.expenseAccountId,
@@ -461,16 +465,19 @@ function ExpenseForm({
         </label>
         <label className="field">
           <span className="field__label">Vendor</span>
-          <input className="input"
-            list="expense-vendor-options"
-            value={draft.vendor}
-            onChange={(e) => setDraft({ ...draft, vendor: e.target.value })}
-            placeholder="Choose or enter a vendor"
-          />
-          <datalist id="expense-vendor-options">
-            {vendorOptions.map((vendor) => <option key={vendor} value={vendor} />)}
-          </datalist>
-          <p className="field__hint">Choose a previous vendor or type a new one.</p>
+          <select
+            className="select"
+            value={draft.vendorId}
+            onChange={(e) => setDraft({ ...draft, vendorId: e.target.value })}
+          >
+            <option value="">No vendor</option>
+            {availableVendors.map((vendor) => (
+              <option key={vendor.id} value={vendor.id}>
+                {vendor.name}{vendor.active ? '' : ' (inactive)'}
+              </option>
+            ))}
+          </select>
+          <p className="field__hint">Manage vendors from the Ledgers page.</p>
         </label>
         <label className="field">
           <span className="field__label">Expense currency</span>

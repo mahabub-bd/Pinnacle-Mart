@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InvoiceStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { paginateArray } from '../../common/pagination';
@@ -73,6 +73,7 @@ export class LedgerService {
       this.prisma.expense.findMany({
         where: { spentAt: range(from, to) },
         orderBy: { spentAt: 'asc' },
+        include: { vendor: { select: { name: true } } },
       }),
     ]);
 
@@ -90,7 +91,7 @@ export class LedgerService {
         date: e.spentAt.toISOString(),
         kind: 'EXPENSE' as const,
         reference: e.category,
-        description: e.vendor ? `${e.description} (${e.vendor})` : e.description,
+        description: e.vendor ? `${e.description} (${e.vendor.name})` : e.description,
         debitMinor: 0,
         creditMinor: e.amountMinor,
         balanceMinor: 0,
@@ -175,6 +176,7 @@ export class LedgerService {
     const expenses = await this.prisma.expense.findMany({
       where: { spentAt: range(from, to) },
       orderBy: { spentAt: 'asc' },
+      include: { vendor: { select: { name: true } } },
     });
 
     let running = 0;
@@ -183,8 +185,8 @@ export class LedgerService {
       return {
         date: e.spentAt.toISOString(),
         category: e.category,
-        description: e.vendor ? `${e.description} (${e.vendor})` : e.description,
-        vendor: e.vendor,
+        description: e.vendor ? `${e.description} (${e.vendor.name})` : e.description,
+        vendor: e.vendor?.name ?? null,
         amountMinor: e.amountMinor,
         runningTotalMinor: running,
       };
@@ -201,6 +203,63 @@ export class LedgerService {
     return {
       rows: Array.isArray(paginated) ? paginated : paginated.items,
       totalMinor: running,
+      ...(pagination ? { pagination } : {}),
+    };
+  }
+
+  /** Chronological expense statement for one vendor. */
+  async vendorLedger(vendorId: string, from?: string, to?: string, page?: string) {
+    const vendor = await this.prisma.vendor.findUnique({
+      where: { id: vendorId },
+      select: { id: true, name: true, contactName: true, email: true, phone: true, active: true },
+    });
+    if (!vendor) throw new NotFoundException('That vendor no longer exists.');
+
+    const expenses = await this.prisma.expense.findMany({
+      where: { vendorId, spentAt: range(from, to) },
+      orderBy: [{ spentAt: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        spentAt: true,
+        category: true,
+        description: true,
+        amountMinor: true,
+        currency: true,
+        sourceAmountMinor: true,
+        usdToBdtRate: true,
+        paymentAccount: { select: { name: true } },
+      },
+    });
+
+    let runningTotalMinor = 0;
+    const rows = expenses.map((expense) => {
+      runningTotalMinor += expense.amountMinor;
+      return {
+        id: expense.id,
+        date: expense.spentAt.toISOString(),
+        category: expense.category,
+        description: expense.description,
+        amountMinor: expense.amountMinor,
+        currency: expense.currency,
+        sourceAmountMinor: expense.sourceAmountMinor,
+        usdToBdtRate: expense.usdToBdtRate,
+        paymentAccount: expense.paymentAccount.name,
+        runningTotalMinor,
+      };
+    });
+    const paginated = paginateArray(rows, page);
+    const pagination = Array.isArray(paginated)
+      ? undefined
+      : {
+          total: paginated.total,
+          page: paginated.page,
+          limit: paginated.limit,
+          pageCount: paginated.pageCount,
+        };
+    return {
+      vendor,
+      rows: Array.isArray(paginated) ? paginated : paginated.items,
+      totalMinor: runningTotalMinor,
       ...(pagination ? { pagination } : {}),
     };
   }

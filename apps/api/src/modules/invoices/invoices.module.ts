@@ -6,6 +6,8 @@ import { CatalogService, ExpensesService, InvoicesService } from './invoices.ser
 import { JournalPostingService } from './journal-posting.service';
 import { ChartOfAccountsController } from './chart-of-accounts.controller';
 import { ChartOfAccountsService } from './chart-of-accounts.service';
+import { VendorsController } from './vendors.controller';
+import { VendorsService } from './vendors.service';
 
 @Module({
   providers: [
@@ -16,6 +18,7 @@ import { ChartOfAccountsService } from './chart-of-accounts.service';
     LedgerService,
     JournalPostingService,
     ChartOfAccountsService,
+    VendorsService,
   ],
   controllers: [
     AdminInvoicesController,
@@ -24,6 +27,7 @@ import { ChartOfAccountsService } from './chart-of-accounts.service';
     AdminCatalogController,
     LedgerController,
     ChartOfAccountsController,
+    VendorsController,
   ],
   exports: [ChartOfAccountsService],
 })

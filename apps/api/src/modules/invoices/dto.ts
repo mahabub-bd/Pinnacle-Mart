@@ -5,6 +5,7 @@ import {
   IsBoolean,
   IsDateString,
   IsEnum,
+  IsEmail,
   IsInt,
   IsIn,
   IsNumber,
@@ -169,11 +170,10 @@ export class CreateExpenseDto {
   @IsEnum(ExpenseCategory)
   category?: ExpenseCategory;
 
-  @ApiPropertyOptional({ example: 'Figma Inc.', maxLength: 120 })
+  @ApiPropertyOptional({ description: 'Managed vendor id' })
   @IsOptional()
   @IsString()
-  @MaxLength(120)
-  vendor?: string;
+  vendorId?: string | null;
 
   @ApiPropertyOptional({ enum: ['BDT', 'USD'], default: 'BDT' })
   @IsOptional()
@@ -202,6 +202,50 @@ export class CreateExpenseDto {
 }
 
 export class UpdateExpenseDto extends PartialType(CreateExpenseDto) {}
+
+export class CreateVendorDto {
+  @ApiProperty({ example: 'Figma Inc.', maxLength: 120 })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name!: string;
+
+  @ApiPropertyOptional({ maxLength: 120 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  contactName?: string | null;
+
+  @ApiPropertyOptional({ maxLength: 160 })
+  @IsOptional()
+  @IsEmail()
+  @IsString()
+  @MaxLength(160)
+  email?: string | null;
+
+  @ApiPropertyOptional({ maxLength: 40 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  phone?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  address?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  notes?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  active?: boolean;
+}
+
+export class UpdateVendorDto extends PartialType(CreateVendorDto) {}
 
 export class UpsertCatalogItemDto {
   @ApiProperty({ example: 'Landing page design', maxLength: 160 })
