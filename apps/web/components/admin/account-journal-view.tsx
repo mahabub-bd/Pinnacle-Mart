@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { adminFetch } from '@/lib/admin-client';
 import { formatBdt, formatDate } from '@/lib/format';
-import { Alert, ArrowLeft, Loader } from '../icons';
+import { Alert, ArrowLeft } from '../icons';
 import { PageHeader } from './page-header';
 import { AdminPagination, type PageData } from './pagination';
+import { TableSkeleton } from './table-skeleton';
 
 type AccountJournal = {
   account: {
@@ -74,9 +75,14 @@ export function AccountJournalView({ accountId }: { accountId: string }) {
       ) : null}
 
       {!journal && !error ? (
-        <div className="flex items-center gap-2 py-10 text-sm text-fg-3" aria-busy="true">
-          <Loader size={18} /> Loading journal…
-        </div>
+        <>
+          <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
+            {Array.from({ length: 3 }, (_, index) => (
+              <div className="skeleton skeleton-card" key={index} />
+            ))}
+          </div>
+          <TableSkeleton label="Loading journal" />
+        </>
       ) : null}
 
       {journal ? (

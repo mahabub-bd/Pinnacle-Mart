@@ -3,11 +3,12 @@
 import { adminFetch } from '@/lib/admin-client';
 import { parseTaka } from '@/lib/format';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Loader, Pencil, Trash } from '../icons';
+import { Alert, Pencil, Trash } from '../icons';
 import { AdminListToolbar } from './list-toolbar';
 import { AdminModal } from './modal';
 import { PageHeader } from './page-header';
 import { AdminPagination, type PageData } from './pagination';
+import { TableSkeleton } from './table-skeleton';
 import { Toast, useToast } from './toast';
 
 export type CatalogItem = {
@@ -127,15 +128,7 @@ export function CatalogManager() {
     );
   }
 
-  if (!items) {
-    return (
-      <section className="flex items-center gap-2 py-10 text-sm text-fg-3">
-        <Loader size={18} /> Loading catalog…
-      </section>
-    );
-  }
-
-  const visible = items.items;
+  const visible = items?.items ?? [];
 
   return (
     <section>
@@ -151,7 +144,9 @@ export function CatalogManager() {
         placeholder="Search name, category or type"
       />
 
-      {visible.length === 0 ? (
+      {!items ? (
+        <TableSkeleton label="Loading catalog" />
+      ) : visible.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-line py-14 text-fg-3">
           <p>{debouncedQuery ? 'Nothing matches that search.' : 'No catalog items yet.'}</p>
         </div>
@@ -229,12 +224,14 @@ export function CatalogManager() {
         </div>
       )}
 
-      <AdminPagination
-        data={items}
-        label="catalog items"
-        loading={loading}
-        onPageChange={setPage}
-      />
+      {items ? (
+        <AdminPagination
+          data={items}
+          label="catalog items"
+          loading={loading}
+          onPageChange={setPage}
+        />
+      ) : null}
 
       {editing ? (
         <CatalogForm

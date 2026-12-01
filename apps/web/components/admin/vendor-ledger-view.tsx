@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { adminFetch } from '@/lib/admin-client';
 import { formatDate, formatTaka } from '@/lib/format';
 import { Alert } from '../icons';
+import { EmptyState } from './empty-state';
 import { AdminPagination, type PageData } from './pagination';
+import { TableSkeleton } from './table-skeleton';
 
 type VendorOption = { id: string; name: string; active: boolean };
 type VendorLedger = {
@@ -144,46 +146,54 @@ export function VendorLedgerView({ initialVendorId }: { initialVendorId?: string
             ) : null}
           </div>
 
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Description</th>
-                  <th>Category</th>
-                  <th>Paid from</th>
-                  <th className="text-right">Source amount</th>
-                  <th className="text-right">Amount (BDT)</th>
-                  <th className="text-right">Running total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ledger.rows.length ? ledger.rows.map((row) => (
-                  <tr key={row.id}>
-                    <td className="whitespace-nowrap font-mono text-xs text-fg-3">{formatDate(row.date)}</td>
-                    <td>{row.description}</td>
-                    <td><span className="badge">{row.category.replaceAll('_', ' ').toLowerCase()}</span></td>
-                    <td>{row.paymentAccount}</td>
-                    <td className="whitespace-nowrap text-right font-mono text-xs tabular-nums">
-                      {row.currency === 'USD'
-                        ? `USD $${(row.sourceAmountMinor / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                        : '—'}
-                    </td>
-                    <td className="whitespace-nowrap text-right font-mono text-xs tabular-nums">{formatTaka(row.amountMinor)}</td>
-                    <td className="whitespace-nowrap text-right font-mono text-xs tabular-nums">{formatTaka(row.runningTotalMinor)}</td>
-                  </tr>
-                )) : (
-                  <tr><td colSpan={7} className="py-8 text-center text-sm text-fg-3">No transactions for this vendor in the selected period.</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-          <AdminPagination data={ledger.pagination} label="vendor transactions" loading={loading} onPageChange={setPage} />
+          {ledger.rows.length === 0 ? (
+            <EmptyState>No transactions for this vendor in the selected period.</EmptyState>
+          ) : (
+            <>
+              <div className="table-wrap">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Description</th>
+                      <th>Category</th>
+                      <th>Paid from</th>
+                      <th className="text-right">Source amount</th>
+                      <th className="text-right">Amount (BDT)</th>
+                      <th className="text-right">Running total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ledger.rows.map((row) => (
+                      <tr key={row.id}>
+                        <td className="whitespace-nowrap font-mono text-xs text-fg-3">{formatDate(row.date)}</td>
+                        <td>{row.description}</td>
+                        <td><span className="badge">{row.category.replaceAll('_', ' ').toLowerCase()}</span></td>
+                        <td>{row.paymentAccount}</td>
+                        <td className="whitespace-nowrap text-right font-mono text-xs tabular-nums">
+                          {row.currency === 'USD'
+                            ? `USD $${(row.sourceAmountMinor / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                            : '—'}
+                        </td>
+                        <td className="whitespace-nowrap text-right font-mono text-xs tabular-nums">{formatTaka(row.amountMinor)}</td>
+                        <td className="whitespace-nowrap text-right font-mono text-xs tabular-nums">{formatTaka(row.runningTotalMinor)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <AdminPagination data={ledger.pagination} label="vendor transactions" loading={loading} onPageChange={setPage} />
+            </>
+          )}
         </>
       ) : !loading && !error && !vendors?.length ? (
-        <p className="py-8 text-center text-sm text-fg-3">Add a vendor to the directory to start a vendor ledger.</p>
+        <EmptyState>Add a vendor to the directory to start a vendor ledger.</EmptyState>
       ) : !ledger ? (
-        <p className="py-8 text-center text-sm text-fg-3">{loading ? 'Loading vendor ledger…' : 'Choose a vendor to view its ledger.'}</p>
+        loading ? (
+          <TableSkeleton label="Loading vendor ledger" />
+        ) : (
+          <EmptyState>Choose a vendor to view its ledger.</EmptyState>
+        )
       ) : null}
     </section>
   );

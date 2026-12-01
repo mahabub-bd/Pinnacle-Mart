@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { adminFetch } from '@/lib/admin-client';
 import { formatDate } from '@/lib/format';
-import { Alert, ArrowLeft, Loader } from '../icons';
+import { Alert, ArrowLeft } from '../icons';
 import { PageHeader } from './page-header';
 import { PublishBadge } from './bits';
 import { formatTaka } from '@/lib/format';
@@ -74,8 +74,9 @@ export function ClientDetails({ id }: { id: string }) {
       ) : null}
 
       {!client && !error ? (
-        <div className="flex items-center gap-2 py-10 text-sm text-fg-3" aria-busy="true">
-          <Loader size={18} /> Loading client…
+        <div className="grid gap-4 min-[900px]:grid-cols-2" aria-busy="true" aria-label="Loading client">
+          <div className="skeleton h-56" />
+          <div className="skeleton h-56" />
         </div>
       ) : null}
 
@@ -120,7 +121,13 @@ export function ClientDetails({ id }: { id: string }) {
             </div>
             <Link href={`/admin/invoices?search=${encodeURIComponent(client.name)}`} className="btn btn--primary btn--sm">Add transaction</Link>
           </div>
-          {transactions === null ? <div className="p-4 text-sm text-fg-3">Loading transactions…</div> : transactions.length ? (
+          {transactions === null ? (
+            <div className="panel__body" aria-busy="true" aria-label="Loading transactions">
+              {Array.from({ length: 4 }, (_, index) => (
+                <div className="skeleton skeleton-row" key={index} />
+              ))}
+            </div>
+          ) : transactions.length ? (
             <div className="table-wrap"><table className="table"><thead><tr><th>Invoice</th><th>Date</th><th>Status</th><th>Total</th><th>Paid</th><th>Due</th></tr></thead><tbody>
               {transactions.map((invoice) => <tr key={invoice.id}><td><Link className="table__primary text-link" href={`/admin/invoices?search=${encodeURIComponent(invoice.number)}`}>{invoice.number}</Link></td><td className="table__mono">{formatDate(invoice.issueDate)}</td><td><span className="badge">{invoice.status.replace('_', ' ')}</span></td><td className="table__mono">{formatTaka(invoice.totalMinor)}</td><td className="table__mono">{formatTaka(invoice.paidMinor)}</td><td className="table__mono">{formatTaka(invoice.dueMinor)}</td></tr>)}
             </tbody></table></div>

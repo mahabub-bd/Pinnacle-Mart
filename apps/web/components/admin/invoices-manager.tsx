@@ -4,11 +4,12 @@ import { adminFetch } from '@/lib/admin-client';
 import { formatDate, formatTaka, parseTaka } from '@/lib/format';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, FileText, Loader, Pencil, Plus, Trash } from '../icons';
+import { Alert, FileText, Pencil, Plus, Trash } from '../icons';
 import { AdminListToolbar } from './list-toolbar';
 import { AdminModal } from './modal';
 import { PageHeader } from './page-header';
 import { AdminPagination, type PageData } from './pagination';
+import { TableSkeleton } from './table-skeleton';
 import { Toast, useToast } from './toast';
 
 export type InvoiceItemRow = {
@@ -171,17 +172,7 @@ export function InvoicesManager() {
     );
   }
 
-  if (!invoices) {
-    return (
-      <section className="resource">
-        <div className="flex items-center gap-2 py-10 text-sm text-fg-3">
-          <Loader size={18} /> Loading invoices…
-        </div>
-      </section>
-    );
-  }
-
-  const visible = invoices.items;
+  const visible = invoices?.items ?? [];
 
   return (
     <section className="resource">
@@ -197,7 +188,9 @@ export function InvoicesManager() {
         placeholder="Search number, client or status"
       />
 
-      {visible.length === 0 ? (
+      {!invoices ? (
+        <TableSkeleton label="Loading invoices" />
+      ) : visible.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-line py-14 text-fg-3">
           <FileText size={22} />
           <p>{debouncedQuery ? 'Nothing matches that search.' : 'No invoices yet.'}</p>
@@ -290,12 +283,14 @@ export function InvoicesManager() {
         </div>
       )}
 
-      <AdminPagination
-        data={invoices}
-        label="invoices"
-        loading={loading}
-        onPageChange={setPage}
-      />
+      {invoices ? (
+        <AdminPagination
+          data={invoices}
+          label="invoices"
+          loading={loading}
+          onPageChange={setPage}
+        />
+      ) : null}
 
       {editing ? (
         <InvoiceForm

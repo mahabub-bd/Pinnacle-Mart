@@ -32,7 +32,7 @@ export function AdminListToolbar({
         </label>
         <input
           id={searchId}
-          className="input h-[2rem] min-h-0 pl-[2.1rem]! text-sm"
+          className="input input--sm"
           type="search"
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
@@ -40,12 +40,10 @@ export function AdminListToolbar({
         />
       </div>
 
-
-
       {search ? (
         <button
           type="button"
-          className="btn btn--quiet btn--sm h-[1rem] min-h-0 shrink-0"
+          className="btn btn--quiet btn--sm shrink-0"
           onClick={() => onSearchChange('')}
         >
           Clear search

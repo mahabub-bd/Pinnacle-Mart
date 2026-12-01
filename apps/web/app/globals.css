@@ -2088,6 +2088,14 @@ p {
   border-color: var(--fg-3);
 }
 
+/* Compact input used by admin toolbars — matches the small action button height. */
+.input--sm {
+  height: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0 0.75rem 0 2.1rem;
+  font-size: 0.875rem;
+}
+
 .input:focus-visible,
 .textarea:focus-visible,
 .select:focus-visible {

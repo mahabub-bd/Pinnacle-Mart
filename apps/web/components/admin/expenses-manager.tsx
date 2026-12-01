@@ -3,11 +3,12 @@
 import { adminFetch } from '@/lib/admin-client';
 import { formatDate, formatTaka, parseTaka } from '@/lib/format';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Loader, Pencil, Trash, Wallet } from '../icons';
+import { Alert, Pencil, Trash, Wallet } from '../icons';
 import { AdminListToolbar } from './list-toolbar';
 import { AdminModal } from './modal';
 import { PageHeader } from './page-header';
 import { AdminPagination, type PageData } from './pagination';
+import { TableSkeleton } from './table-skeleton';
 import { AdminTabs } from './tabs';
 import { Toast, useToast } from './toast';
 
@@ -156,14 +157,6 @@ export function ExpensesManager() {
     );
   }
 
-  if (!expenses) {
-    return (
-      <section className="flex items-center gap-2 py-10 text-sm text-fg-3">
-        <Loader size={18} /> Loading expenses…
-      </section>
-    );
-  }
-
   return (
     <section>
       <PageHeader
@@ -192,7 +185,9 @@ export function ExpensesManager() {
         placeholder="Search description, vendor or category…"
       />
 
-      {visible.length === 0 ? (
+      {!expenses ? (
+        <TableSkeleton label="Loading expenses" />
+      ) : visible.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-line py-14 text-fg-3">
           <Wallet size={22} />
           <p>{query || categoryFilter !== 'ALL' ? 'Nothing matches that filter.' : 'No expenses recorded yet.'}</p>

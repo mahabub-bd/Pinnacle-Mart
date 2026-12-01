@@ -26,23 +26,55 @@ import {
 import { BrandLockup } from '../logo';
 import { ThemeToggle } from '../theme-toggle';
 
-const nav = [
-  { href: '/admin', label: 'Dashboard', icon: Dashboard, exact: true },
-  { href: '/admin/inquiries', label: 'Enquiries', icon: Inbox },
-  { href: '/admin/services', label: 'Services', icon: Layers },
-  { href: '/admin/work', label: 'Case studies', icon: Folder },
-  { href: '/admin/insights', label: 'Insights', icon: FileText },
-  { href: '/admin/team', label: 'Team', icon: Users },
-  { href: '/admin/testimonials', label: 'Testimonials', icon: Quote },
-  { href: '/admin/clients', label: 'Clients', icon: Building },
-  { href: '/admin/invoices', label: 'Invoices', icon: FileText },
-  { href: '/admin/expenses', label: 'Expenses', icon: Wallet },
-  { href: '/admin/vendors', label: 'Vendors', icon: Building },
-  { href: '/admin/accounting', label: 'Accounting', icon: Dashboard },
-  { href: '/admin/accounts', label: 'Chart of accounts', icon: Database },
-  { href: '/admin/ledgers', label: 'Ledgers', icon: Database },
-  { href: '/admin/catalog', label: 'Catalog', icon: Layers },
-  { href: '/admin/users', label: 'Users', icon: Users, adminOnly: true },
+type NavItem = {
+  href: string;
+  label: string;
+  icon: typeof Dashboard;
+  exact?: boolean;
+  adminOnly?: boolean;
+};
+
+const navGroups: { label: string; items: NavItem[] }[] = [
+  {
+    label: 'Overview',
+    items: [
+      { href: '/admin', label: 'Dashboard', icon: Dashboard, exact: true },
+      { href: '/admin/inquiries', label: 'Enquiries', icon: Inbox },
+    ],
+  },
+  {
+    label: 'Website',
+    items: [
+      { href: '/admin/services', label: 'Services', icon: Layers },
+      { href: '/admin/work', label: 'Case studies', icon: Folder },
+      { href: '/admin/insights', label: 'Insights', icon: FileText },
+      { href: '/admin/team', label: 'Team', icon: Users },
+      { href: '/admin/testimonials', label: 'Testimonials', icon: Quote },
+      { href: '/admin/clients', label: 'Clients', icon: Building },
+    ],
+  },
+  {
+    label: 'Finance',
+    items: [
+      { href: '/admin/invoices', label: 'Invoices', icon: FileText },
+      { href: '/admin/expenses', label: 'Expenses', icon: Wallet },
+      { href: '/admin/vendors', label: 'Vendors', icon: Building },
+      { href: '/admin/accounting', label: 'Accounting', icon: Dashboard },
+      { href: '/admin/accounts', label: 'Chart of accounts', icon: Database },
+      { href: '/admin/ledgers', label: 'Ledgers', icon: Database },
+    ],
+  },
+  {
+    label: 'Commerce',
+    items: [{ href: '/admin/catalog', label: 'Catalog', icon: Layers }],
+  },
+  {
+    label: 'System',
+    items: [
+      { href: '/admin/users', label: 'Users', icon: Users, adminOnly: true },
+      { href: '/admin/settings', label: 'Settings', icon: Settings },
+    ],
+  },
 ];
 
 const sectionLabels: Record<string, string> = {
@@ -118,11 +150,17 @@ export function AdminShell({
 
   const segment = pathname.replace('/admin', '').replace(/^\//, '').split('/')[0] ?? '';
   const label = sectionLabels[segment] ?? 'Dashboard';
-  const isActive = (item: (typeof nav)[number]) =>
+  const groups = navGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !item.adminOnly || user.role === 'ADMIN'),
+    }))
+    .filter((group) => group.items.length > 0);
+  const isActive = (item: NavItem) =>
     item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
   return (
-    <div className="grid min-h-dvh grid-cols-1 bg-bg min-[960px]:grid-cols-[16rem_minmax(0,1fr)]">
+    <div className="grid min-h-dvh grid-cols-1 bg-bg min-[960px]:grid-cols-[17rem_minmax(0,1fr)]">
       {open ? (
         <button
           type="button"
@@ -132,73 +170,67 @@ export function AdminShell({
         />
       ) : null}
 
-      <aside className={`admin-sidebar fixed inset-y-0 left-0 z-70 flex w-64 flex-col gap-1 overflow-y-auto border-r border-deep-line bg-deep px-[0.85rem] pb-4 pt-[1.1rem] text-deep-fg transition-transform duration-240 ease-(--ease) ${open ? 'translate-x-0' : '-translate-x-full'} min-[960px]:sticky min-[960px]:top-0 min-[960px]:h-dvh min-[960px]:translate-x-0`} aria-label="Admin navigation">
-        <Link href="/admin" className="mb-3 flex items-center gap-2.5 border-b border-deep-line px-1.5 pb-4 pt-1">
+      <aside className={`admin-sidebar fixed inset-y-0 left-0 z-70 flex w-[17rem] flex-col overflow-y-auto border-r border-deep-line bg-deep px-3 pb-3 pt-4 text-deep-fg transition-transform duration-240 ease-(--ease) [scrollbar-width:thin] ${open ? 'translate-x-0' : '-translate-x-full'} min-[960px]:sticky min-[960px]:top-0 min-[960px]:h-dvh min-[960px]:translate-x-0`} aria-label="Admin navigation">
+        <Link href="/admin" className="mb-2 flex items-center gap-2.5 border-b border-deep-line px-1.5 pb-4 pt-1">
           <BrandLockup onDark height={30} />
         </Link>
 
-        <p className="px-2 pb-1 pt-3.5 font-mono text-[9px] uppercase tracking-[0.18em] text-deep-fg-2 opacity-80">Workspace</p>
-        <nav className="grid gap-0.5">
-          {nav.filter((item) => !item.adminOnly || user.role === 'ADMIN').map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`relative flex items-center gap-2.5 rounded-[3px] px-2 py-2 text-sm text-deep-fg-2 transition-colors hover:bg-white/5 hover:text-deep-fg ${
-                  isActive(item)
-                    ? "bg-white/[0.07] text-white before:absolute before:left-[-0.85rem] before:top-1/2 before:h-[1.1rem] before:w-0.5 before:-translate-y-1/2 before:bg-accent-bright before:content-['']"
-                    : ''
-                }`}
-                aria-current={isActive(item) ? 'page' : undefined}
-              >
-                <Icon />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        <div className="flex flex-1 flex-col gap-1 pt-1">
+          {groups.map((group, index) => (
+            <div key={group.label} className={index === 0 ? '' : 'mt-2'}>
+              <p className="px-2.5 pb-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-deep-fg-2/65">{group.label}</p>
+              <nav className="grid gap-0.5" aria-label={group.label}>
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = isActive(item);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[14px] font-medium leading-none transition-colors duration-150 ${
+                        active
+                          ? "bg-white/[0.075] text-white before:absolute before:left-0 before:top-1/2 before:h-4 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-accent-bright before:content-['']"
+                          : 'text-deep-fg-2 hover:bg-white/[0.045] hover:text-deep-fg'
+                      }`}
+                      aria-current={active ? 'page' : undefined}
+                    >
+                      <Icon
+                        size={16}
+                        className={`flex-none transition-colors ${active ? 'text-accent-bright' : 'text-deep-fg-2/75 group-hover:text-deep-fg'}`}
+                      />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+          ))}
+        </div>
 
-        <p className="px-2 pb-1 pt-3.5 font-mono text-[9px] uppercase tracking-[0.18em] text-deep-fg-2 opacity-80">Site</p>
-        <nav className="grid gap-0.5">
-          <Link href="/" target="_blank" className="relative flex items-center gap-2.5 rounded-[3px] px-2 py-2 text-sm text-deep-fg-2 transition-colors hover:bg-white/5 hover:text-deep-fg">
-            <External />
-            View website
-          </Link>
-          <Link
-            href="/admin/settings"
-            className="relative flex items-center gap-2.5 rounded-[3px] px-2 py-2 text-sm text-deep-fg-2 transition-colors hover:bg-white/5 hover:text-deep-fg"
-            aria-current={pathname === '/admin/settings' ? 'page' : undefined}
-          >
-            <Settings />
-            Settings
-          </Link>
-        </nav>
-
-        <div className="mt-auto border-t border-deep-line pt-4">
-          <div className="relative" ref={userMenuRef}>
+        <div className="mt-auto pt-4">
+          <div className="relative border-t border-deep-line pt-3" ref={userMenuRef}>
             <button
               type="button"
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-[3px] border-0 bg-none p-1 pb-3 text-left transition-colors hover:bg-white/6 aria-expanded:bg-white/6"
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-none px-1.5 py-2 text-left transition-colors hover:bg-white/6 aria-expanded:bg-white/6"
               aria-haspopup="menu"
               aria-expanded={userMenuOpen}
               onClick={() => setUserMenuOpen((value) => !value)}
             >
-              <span className="grid h-8 w-8 flex-none place-items-center rounded-full border border-deep-line bg-white/6 font-mono text-[10px] tracking-[0.06em] text-accent-bright" aria-hidden="true">
+              <span className="grid h-8 w-8 flex-none place-items-center rounded-full border border-deep-line bg-white/6 font-mono text-[10px] tracking-[0.06em] text-accent-bright ring-1 ring-accent-bright/20" aria-hidden="true">
                 {initials(user.name)}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] text-deep-fg">{user.name}</span>
-                <span className="block font-mono text-[9px] uppercase tracking-[0.1em] text-deep-fg-2 opacity-85">{user.role === 'ADMIN' ? 'Administrator' : 'Editor'}</span>
+                <span className="block truncate text-[14px] text-deep-fg">{user.name}</span>
+                <span className="block font-mono text-[10px] uppercase tracking-[0.1em] text-deep-fg-2 opacity-85">{user.role === 'ADMIN' ? 'Administrator' : 'Editor'}</span>
               </span>
               <ChevronDown size={14} className={`flex-none text-deep-fg-2 transition-transform ${userMenuOpen ? "rotate-180" : ""}`} />
             </button>
             {userMenuOpen ? (
-              <div className="absolute inset-x-0 bottom-[calc(100%+0.25rem)] z-2 rounded border border-deep-line bg-deep p-1 shadow-[0_10px_30px_rgba(0,0,0,0.28)]" id="admin-user-menu" role="menu">
+              <div className="absolute inset-x-0 bottom-[calc(100%+0.4rem)] z-2 rounded-lg border border-deep-line bg-deep p-1 shadow-[0_10px_30px_rgba(0,0,0,0.28)]" id="admin-user-menu" role="menu">
                 <button
                   type="button"
                   role="menuitem"
-                  className="flex w-full cursor-pointer items-center gap-2 rounded-[3px] border-0 bg-none p-2 text-left text-[13px] text-deep-fg-2 transition-colors hover:bg-white/6 hover:text-deep-fg disabled:cursor-wait disabled:opacity-65 [&_svg]:h-4 [&_svg]:w-4"
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-md border-0 bg-none p-2 text-left text-[14px] text-deep-fg-2 transition-colors hover:bg-white/6 hover:text-deep-fg disabled:cursor-wait disabled:opacity-65 [&_svg]:h-4 [&_svg]:w-4"
                   onClick={signOut}
                   disabled={signingOut}
                 >

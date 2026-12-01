@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { adminFetch } from '@/lib/admin-client';
 import { formatTaka } from '@/lib/format';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Loader } from '../icons';
+import { Alert } from '../icons';
 import { PageHeader } from './page-header';
 
 type Summary = {
@@ -52,7 +52,20 @@ export function AccountingView() {
   }
 
   if (!summary) {
-    return <section className="resource"><div className="flex min-h-64 items-center justify-center gap-2 text-sm text-fg-3" aria-busy="true"><Loader size={18} />Loading accounting…</div></section>;
+    return (
+      <section className="resource" aria-busy="true" aria-label="Loading accounting">
+        <PageHeader title="Accounting" description="A clear view of cash, client balances, income and spending." />
+        <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(205px,1fr))] gap-3">
+          {Array.from({ length: 6 }, (_, index) => (
+            <div className="skeleton skeleton-card" key={index} />
+          ))}
+        </div>
+        <div className="mb-6 grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
+          <div className="skeleton h-80" />
+          <div className="skeleton h-80" />
+        </div>
+      </section>
+    );
   }
 
   const latest = summary.monthly[summary.monthly.length - 1];

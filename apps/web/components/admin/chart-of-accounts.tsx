@@ -9,6 +9,7 @@ import { AdminModal } from './modal';
 import { PageHeader } from './page-header';
 import { AdminListToolbar } from './list-toolbar';
 import { AdminPagination, type PageData } from './pagination';
+import { TableSkeleton } from './table-skeleton';
 import { Toast, useToast } from './toast';
 import { ManualJournalModal } from './account-journal-modals';
 
@@ -174,72 +175,74 @@ export function ChartOfAccounts() {
         </div>
       ) : null}
 
-      <div className="table-wrap">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Code</th>
-              <th>Account</th>
-              <th>Type</th>
-              <th>Expense payment</th>
-              <th className="text-right">Balance</th>
-              <th className="pl-6">Status</th>
-              <th scope="col" className="text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {accounts === null ? (
-              <tr><td colSpan={7} className="py-8 text-center text-fg-3">Loading accounts…</td></tr>
-            ) : accounts.items.length === 0 ? (
-              <tr><td colSpan={7} className="py-8 text-center text-fg-3">No accounts found.</td></tr>
-            ) : (
-              accounts.items.map((account) => (
-                <tr key={account.id}>
-                  <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{account.code}</td>
-                  <td>
-                    <Link href={`/admin/accounts/${account.id}`} className="font-medium text-link">
-                      {account.name}
-                    </Link>
-                  </td>
-                  <td><span className="badge">{account.type.toLowerCase()}</span></td>
-                  <td>{account.isPaymentAccount ? 'Yes' : '—'}</td>
-                  <td className="whitespace-nowrap text-right font-mono text-xs tabular-nums text-fg-3">
-                    {formatBdt(account.balanceMinor)}
-                  </td>
-                  <td className="pl-6">
-                    <span className={account.active ? 'text-green-700' : 'text-fg-3'}>
-                      {account.active ? 'Active' : 'Inactive'}
-                    </span>
-                  </td>
-                  <td>
-                    <div className="table__actions">
-                      {!account.isSystem ? (
-                        <>
-                          <button
-                            type="button"
-                            className="icon-action"
-                            aria-label={`Edit ${account.name}`}
-                            onClick={() => setEditing(account)}
-                          >
-                            <Pencil />
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn--quiet btn--sm"
-                            onClick={() => void toggleActive(account)}
-                          >
-                            {account.active ? 'Deactivate' : 'Activate'}
-                          </button>
-                        </>
-                      ) : null}
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      {accounts === null ? (
+        <TableSkeleton label="Loading accounts" />
+      ) : (
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Account</th>
+                <th>Type</th>
+                <th>Expense payment</th>
+                <th className="text-right">Balance</th>
+                <th className="pl-10">Status</th>
+                <th aria-hidden="true" />
+              </tr>
+            </thead>
+            <tbody>
+              {accounts.items.length === 0 ? (
+                <tr><td colSpan={7} className="py-8 text-center text-fg-3">No accounts found.</td></tr>
+              ) : (
+                accounts.items.map((account) => (
+                  <tr key={account.id}>
+                    <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{account.code}</td>
+                    <td>
+                      <Link href={`/admin/accounts/${account.id}`} className="font-medium text-link">
+                        {account.name}
+                      </Link>
+                    </td>
+                    <td><span className="badge">{account.type.toLowerCase()}</span></td>
+                    <td>{account.isPaymentAccount ? 'Yes' : '—'}</td>
+                    <td className="whitespace-nowrap text-right font-mono text-xs tabular-nums text-fg-3">
+                      {formatBdt(account.balanceMinor)}
+                    </td>
+                    <td className="pl-10">
+                      <span className={account.active ? 'text-green-700' : 'text-fg-3'}>
+                        {account.active ? 'Active' : 'Inactive'}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="table__actions">
+                        {!account.isSystem ? (
+                          <>
+                            <button
+                              type="button"
+                              className="icon-action"
+                              aria-label={`Edit ${account.name}`}
+                              onClick={() => setEditing(account)}
+                            >
+                              <Pencil />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn--quiet btn--sm"
+                              onClick={() => void toggleActive(account)}
+                            >
+                              {account.active ? 'Deactivate' : 'Activate'}
+                            </button>
+                          </>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {accounts ? (
         <AdminPagination

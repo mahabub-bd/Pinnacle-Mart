@@ -178,6 +178,9 @@
   .admin-tab-menu--cols-4 {
     @apply min-[600px]:grid-cols-2 min-[1180px]:grid-cols-4;
   }
+  .admin-tab-menu--cols-5 {
+    @apply grid-cols-2 min-[560px]:grid-cols-3 min-[1180px]:grid-cols-5;
+  }
   .admin-tab-menu--cols-6 {
     @apply grid-cols-2 min-[560px]:grid-cols-3 min-[1300px]:grid-cols-6;
   }

@@ -4,10 +4,11 @@ import { adminFetch } from '@/lib/admin-client';
 import { formatDate, formatTaka } from '@/lib/format';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Archive, CheckCircle, Eye, Loader, Pencil } from '../icons';
+import { Alert, Archive, CheckCircle, Eye, Pencil } from '../icons';
 import { AdminListToolbar } from './list-toolbar';
 import { AdminModal } from './modal';
 import { AdminPagination, type PageData } from './pagination';
+import { TableSkeleton } from './table-skeleton';
 import { Toast, useToast } from './toast';
 
 type Vendor = {
@@ -96,71 +97,73 @@ export function VendorsView({ onViewLedger }: { onViewLedger?: (vendorId: string
         </div>
       ) : null}
 
-      <div className="table-wrap">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Vendor</th>
-              <th>Contact</th>
-              <th>Email</th>
-              <th>Phone</th>
-              <th className="text-right">Expenses</th>
-              <th>Last activity</th>
-              <th>Status</th>
-              <th scope="col" className="text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {!vendors ? (
-              <tr><td colSpan={8} className="py-8 text-center text-fg-3"><Loader size={16} className="mr-2 inline" />Loading vendors…</td></tr>
-            ) : vendors.items.length === 0 ? (
+      {!vendors ? (
+        <TableSkeleton label="Loading vendors" />
+      ) : (
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
               <tr>
-                <td colSpan={8} className="py-8 text-center text-sm text-fg-3">
-                  {debouncedSearch ? 'No vendors match that search.' : 'No vendors yet. Add a vendor to use it on expenses.'}
-                </td>
+                <th>Vendor</th>
+                <th>Contact</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Last activity</th>
+                <th className="text-right">Expenses</th>
+                <th className="pl-6">Status</th>
+                <th scope="col" className="text-right">Actions</th>
               </tr>
-            ) : vendors.items.map((vendor) => (
-              <tr key={vendor.id}>
-                <td className="font-medium text-fg">{vendor.name}</td>
-                <td>{vendor.contactName ?? '—'}</td>
-                <td>{vendor.email ?? '—'}</td>
-                <td>{vendor.phone ?? '—'}</td>
-                <td className="whitespace-nowrap text-right font-mono text-xs tabular-nums">
-                  {formatTaka(vendor.totalSpentMinor)}
-                  <span className="ml-1 text-fg-3">({vendor.expenseCount})</span>
-                </td>
-                <td className="whitespace-nowrap text-xs text-fg-3">{vendor.lastActivity ? formatDate(vendor.lastActivity) : '—'}</td>
-                <td><span className={vendor.active ? 'text-green-700' : 'text-fg-3'}>{vendor.active ? 'Active' : 'Inactive'}</span></td>
-                <td>
-                  <div className="table__actions">
-                    {onViewLedger ? (
-                      <button type="button" className="icon-action" aria-label={`View ledger for ${vendor.name}`} title="View ledger" onClick={() => onViewLedger(vendor.id)}>
-                        <Eye />
+            </thead>
+            <tbody>
+              {vendors.items.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-8 text-center text-sm text-fg-3">
+                    {debouncedSearch ? 'No vendors match that search.' : 'No vendors yet. Add a vendor to use it on expenses.'}
+                  </td>
+                </tr>
+              ) : vendors.items.map((vendor) => (
+                <tr key={vendor.id}>
+                  <td className="font-medium text-fg">{vendor.name}</td>
+                  <td>{vendor.contactName ?? '—'}</td>
+                  <td>{vendor.email ?? '—'}</td>
+                  <td>{vendor.phone ?? '—'}</td>
+                  <td className="whitespace-nowrap text-xs text-fg-3">{vendor.lastActivity ? formatDate(vendor.lastActivity) : '—'}</td>
+                  <td className="whitespace-nowrap text-right font-mono text-xs tabular-nums">
+                    {formatTaka(vendor.totalSpentMinor)}
+                    <span className="ml-1 text-fg-3">({vendor.expenseCount})</span>
+                  </td>
+                  <td className="pl-6"><span className={vendor.active ? 'text-green-700' : 'text-fg-3'}>{vendor.active ? 'Active' : 'Inactive'}</span></td>
+                  <td>
+                    <div className="table__actions">
+                      {onViewLedger ? (
+                        <button type="button" className="icon-action" aria-label={`View ledger for ${vendor.name}`} title="View ledger" onClick={() => onViewLedger(vendor.id)}>
+                          <Eye />
+                        </button>
+                      ) : (
+                        <Link href={`/admin/vendors/${vendor.id}`} className="icon-action" aria-label={`View ledger for ${vendor.name}`} title="View ledger">
+                          <Eye />
+                        </Link>
+                      )}
+                      <button type="button" className="icon-action" aria-label={`Edit ${vendor.name}`} title="Edit vendor" onClick={() => setEditing(vendor)}>
+                        <Pencil />
                       </button>
-                    ) : (
-                      <Link href={`/admin/vendors/${vendor.id}`} className="icon-action" aria-label={`View ledger for ${vendor.name}`} title="View ledger">
-                        <Eye />
-                      </Link>
-                    )}
-                    <button type="button" className="icon-action" aria-label={`Edit ${vendor.name}`} title="Edit vendor" onClick={() => setEditing(vendor)}>
-                      <Pencil />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-action"
-                      aria-label={`${vendor.active ? 'Archive' : 'Activate'} ${vendor.name}`}
-                      title={vendor.active ? 'Archive vendor' : 'Activate vendor'}
-                      onClick={() => void toggleActive(vendor)}
-                    >
-                      {vendor.active ? <Archive /> : <CheckCircle />}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                      <button
+                        type="button"
+                        className="icon-action"
+                        aria-label={`${vendor.active ? 'Archive' : 'Activate'} ${vendor.name}`}
+                        title={vendor.active ? 'Archive vendor' : 'Activate vendor'}
+                        onClick={() => void toggleActive(vendor)}
+                      >
+                        {vendor.active ? <Archive /> : <CheckCircle />}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {vendors ? (
         <AdminPagination data={vendors} label="vendors" loading={loading} onPageChange={setPage} />
@@ -255,7 +258,7 @@ function VendorForm({
       }
     >
       <div className="field-grid">
-        <label className="field sm:col-span-2">
+        <label className="field">
           <span className="field__label">Vendor name *</span>
           <input className="input" maxLength={120} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
         </label>
@@ -271,7 +274,7 @@ function VendorForm({
           <span className="field__label">Phone</span>
           <input className="input" maxLength={40} value={draft.phone} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} />
         </label>
-        <label className="field">
+        <label className="field sm:col-span-2">
           <span className="field__label">Address</span>
           <textarea className="textarea" rows={2} value={draft.address} onChange={(event) => setDraft({ ...draft, address: event.target.value })} />
         </label>

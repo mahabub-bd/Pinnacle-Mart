@@ -3,16 +3,17 @@
 import { adminFetch } from '@/lib/admin-client';
 import { formatDate, formatTaka } from '@/lib/format';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Database, Layers, Loader, Users, Wallet } from '../icons';
+import { Alert, Database, Layers, Users, Wallet } from '../icons';
+import { EmptyState } from './empty-state';
 import { PageHeader } from './page-header';
 import { AdminPagination, type PageData } from './pagination';
+import { TableSkeleton } from './table-skeleton';
 import { AdminTabs } from './tabs';
-import { VendorsView } from './vendors-view';
 import { VendorLedgerView } from './vendor-ledger-view';
 
 type PageMeta = Pick<PageData<unknown>, 'total' | 'page' | 'pageCount'>;
 
-type Tab = 'account' | 'client' | 'expense' | 'catalog' | 'vendors' | 'vendor-ledger';
+type Tab = 'account' | 'client' | 'expense' | 'catalog' | 'vendor-ledger';
 
 type AccountLedger = {
   entries: {
@@ -91,12 +92,6 @@ const TABS: { key: Tab; label: string; description: string; Icon: typeof Databas
     Icon: Layers,
   },
   {
-    key: 'vendors',
-    label: 'Vendor list',
-    description: 'Manage vendors and see their expense history.',
-    Icon: Users,
-  },
-  {
     key: 'vendor-ledger',
     label: 'Vendor ledger',
     description: 'Vendor expenses, totals and date-filtered transactions.',
@@ -106,7 +101,6 @@ const TABS: { key: Tab; label: string; description: string; Icon: typeof Databas
 
 export function LedgersView() {
   const [tab, setTab] = useState<Tab>('account');
-  const [selectedVendorId, setSelectedVendorId] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [page, setPage] = useState(1);
@@ -179,6 +173,7 @@ export function LedgersView() {
 
       <AdminTabs
         variant="menu"
+        menuColumns={5}
         className="mb-6"
         items={TABS.map(({ key, label, description, Icon }) => ({
           value: key,
@@ -208,27 +203,13 @@ export function LedgersView() {
       {tab === 'client' ? clients ? <ClientTable data={clients} loading={loading} onPageChange={setPage} /> : <Loading /> : null}
       {tab === 'expense' ? expenses ? <ExpenseTable data={expenses} loading={loading} onPageChange={setPage} /> : <Loading /> : null}
       {tab === 'catalog' ? catalog ? <CatalogTable data={catalog} loading={loading} onPageChange={setPage} /> : <Loading /> : null}
-      {tab === 'vendors' ? (
-        <VendorsView
-          onViewLedger={(vendorId) => {
-            setSelectedVendorId(vendorId);
-            setTab('vendor-ledger');
-          }}
-        />
-      ) : null}
-      {tab === 'vendor-ledger' ? (
-        <VendorLedgerView initialVendorId={selectedVendorId || undefined} />
-      ) : null}
+      {tab === 'vendor-ledger' ? <VendorLedgerView /> : null}
     </section>
   );
 }
 
 function Loading() {
-  return (
-    <div className="flex items-center gap-2 py-10 text-sm text-fg-3">
-      <Loader size={18} /> Loading…
-    </div>
-  );
+  return <TableSkeleton label="Loading ledger" />;
 }
 
 function AccountTable({ ledger, loading, onPageChange }: { ledger: AccountLedger; loading: boolean; onPageChange: (page: number) => void }) {
@@ -239,56 +220,54 @@ function AccountTable({ ledger, loading, onPageChange }: { ledger: AccountLedger
         <SummaryTile label="Money out" value={formatTaka(ledger.totalOutMinor)} tone="bad" />
         <SummaryTile label="Closing balance" value={formatTaka(ledger.closingBalanceMinor)} tone="neutral" />
       </div>
-      <div className="table-wrap">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Type</th>
-              <th>Reference</th>
-              <th>Description</th>
-              <th>In (BDT )</th>
-              <th>Out (BDT )</th>
-              <th>Balance</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ledger.entries.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="text-sm text-fg-3">
-                  No entries in this period.
-                </td>
-              </tr>
-            ) : (
-              ledger.entries.map((entry, index) => (
-                <tr key={index}>
-                  <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{formatDate(entry.date)}</td>
-                  <td>
-                    <span className={`badge ${entry.kind === 'INCOME' ? 'badge--won' : 'badge--lost'}`}>
-                      {entry.kind}
-                    </span>
-                  </td>
-                  <td className="whitespace-nowrap font-mono text-xs text-fg-3">{entry.reference}</td>
-                  <td>{entry.description}</td>
-                  <td className="whitespace-nowrap font-mono text-xs tabular-nums text-green-700">
-                    {entry.debitMinor ? formatTaka(entry.debitMinor) : '—'}
-                  </td>
-                  <td className="whitespace-nowrap font-mono text-xs tabular-nums text-red-700">
-                    {entry.creditMinor ? formatTaka(entry.creditMinor) : '—'}
-                  </td>
-                  <td className="whitespace-nowrap font-mono text-xs tabular-nums">{formatTaka(entry.balanceMinor)}</td>
+      {ledger.entries.length === 0 ? (
+        <EmptyState>No entries in this period.</EmptyState>
+      ) : (
+        <>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th>Reference</th>
+                  <th>Description</th>
+                  <th>In (BDT )</th>
+                  <th>Out (BDT )</th>
+                  <th>Balance</th>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-      <AdminPagination
-        data={ledger.pagination}
-        label="entries"
-        loading={loading}
-        onPageChange={onPageChange}
-      />
+              </thead>
+              <tbody>
+                {ledger.entries.map((entry, index) => (
+                  <tr key={index}>
+                    <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{formatDate(entry.date)}</td>
+                    <td>
+                      <span className={`badge ${entry.kind === 'INCOME' ? 'badge--won' : 'badge--lost'}`}>
+                        {entry.kind}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap font-mono text-xs text-fg-3">{entry.reference}</td>
+                    <td>{entry.description}</td>
+                    <td className="whitespace-nowrap font-mono text-xs tabular-nums text-green-700">
+                      {entry.debitMinor ? formatTaka(entry.debitMinor) : '—'}
+                    </td>
+                    <td className="whitespace-nowrap font-mono text-xs tabular-nums text-red-700">
+                      {entry.creditMinor ? formatTaka(entry.creditMinor) : '—'}
+                    </td>
+                    <td className="whitespace-nowrap font-mono text-xs tabular-nums">{formatTaka(entry.balanceMinor)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <AdminPagination
+            data={ledger.pagination}
+            label="entries"
+            loading={loading}
+            onPageChange={onPageChange}
+          />
+        </>
+      )}
     </>
   );
 }
@@ -296,7 +275,7 @@ function AccountTable({ ledger, loading, onPageChange }: { ledger: AccountLedger
 function ClientTable({ data, loading, onPageChange }: { data: PageData<ClientRow>; loading: boolean; onPageChange: (page: number) => void }) {
   const rows = data.items;
   if (rows.length === 0) {
-    return <p className="text-sm text-fg-3">No invoices yet, so no client statements.</p>;
+    return <EmptyState>No invoices yet, so no client statements.</EmptyState>;
   }
   return (
     <>
@@ -343,46 +322,44 @@ function ExpenseTable({ data, loading, onPageChange }: { data: ExpenseLedger; lo
       <p className="mb-4 text-sm text-fg-3">
         Total in period: <strong className="font-semibold text-fg">{formatTaka(data.totalMinor)}</strong>
       </p>
-      <div className="table-wrap">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Category</th>
-              <th>Description</th>
-              <th>Amount</th>
-              <th>Running total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.rows.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="text-sm text-fg-3">
-                  No expenses in this period. Record them on the Expenses page.
-                </td>
-              </tr>
-            ) : (
-              data.rows.map((row, index) => (
-                <tr key={index}>
-                  <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{formatDate(row.date)}</td>
-                  <td>
-                    <span className="badge">{row.category}</span>
-                  </td>
-                  <td>{row.description}</td>
-                  <td className="whitespace-nowrap font-mono text-xs tabular-nums text-red-700">{formatTaka(row.amountMinor)}</td>
-                  <td className="whitespace-nowrap font-mono text-xs tabular-nums">{formatTaka(row.runningTotalMinor)}</td>
+      {data.rows.length === 0 ? (
+        <EmptyState>No expenses in this period. Record them on the Expenses page.</EmptyState>
+      ) : (
+        <>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Category</th>
+                  <th>Description</th>
+                  <th>Amount</th>
+                  <th>Running total</th>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-      <AdminPagination
-        data={data.pagination}
-        label="expenses"
-        loading={loading}
-        onPageChange={onPageChange}
-      />
+              </thead>
+              <tbody>
+                {data.rows.map((row, index) => (
+                  <tr key={index}>
+                    <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{formatDate(row.date)}</td>
+                    <td>
+                      <span className="badge">{row.category}</span>
+                    </td>
+                    <td>{row.description}</td>
+                    <td className="whitespace-nowrap font-mono text-xs tabular-nums text-red-700">{formatTaka(row.amountMinor)}</td>
+                    <td className="whitespace-nowrap font-mono text-xs tabular-nums">{formatTaka(row.runningTotalMinor)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <AdminPagination
+            data={data.pagination}
+            label="expenses"
+            loading={loading}
+            onPageChange={onPageChange}
+          />
+        </>
+      )}
     </>
   );
 }
@@ -390,7 +367,9 @@ function ExpenseTable({ data, loading, onPageChange }: { data: ExpenseLedger; lo
 function CatalogTable({ data, loading, onPageChange }: { data: PageData<CatalogRow>; loading: boolean; onPageChange: (page: number) => void }) {
   const rows = data.items;
   if (rows.length === 0) {
-    return <p className="text-sm text-fg-3">No invoice line items yet. Add catalog items to invoices to populate this ledger.</p>;
+    return (
+      <EmptyState>No invoice line items yet. Add catalog items to invoices to populate this ledger.</EmptyState>
+    );
   }
   return (
     <>
