@@ -117,23 +117,6 @@ export function LoginForm() {
           </>
         )}
       </button>
-
-      <div className="login__hint">
-        <strong>Demo credentials</strong>
-        <span>admin@pinnaclemart.com · Admin@12345</span>
-        <span>editor@pinnaclemart.com · Editor@12345</span>
-        <button
-          type="button"
-          onClick={() => {
-            setEmail(demo.email);
-            setPassword(demo.password);
-            setError('');
-            setTouched(false);
-          }}
-        >
-          Fill administrator credentials
-        </button>
-      </div>
     </form>
   );
 }
