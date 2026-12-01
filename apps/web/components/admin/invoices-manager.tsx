@@ -214,7 +214,7 @@ export function InvoicesManager() {
                 <th>Total</th>
                 <th>Due now</th>
                 <th>Status</th>
-                <th aria-label="Actions" />
+                <th scope="col" className="text-right">Actions</th>
               </tr>
             </thead>
             <tbody>

@@ -210,7 +210,7 @@ export function ExpensesManager() {
                   <th>Amount (BDT)</th>
                   <th>Source amount</th>
                   <th>Exchange rate</th>
-                  <th aria-label="Actions" />
+                  <th scope="col" className="text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>

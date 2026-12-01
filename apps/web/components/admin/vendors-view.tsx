@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { adminFetch } from '@/lib/admin-client';
 import { formatDate, formatTaka } from '@/lib/format';
-import { Alert, Loader, Pencil } from '../icons';
+import { Alert, Archive, CheckCircle, Eye, Loader, Pencil } from '../icons';
 import { AdminListToolbar } from './list-toolbar';
 import { AdminModal } from './modal';
 import { AdminPagination, type PageData } from './pagination';
@@ -107,7 +107,7 @@ export function VendorsView({ onViewLedger }: { onViewLedger?: (vendorId: string
               <th className="text-right">Expenses</th>
               <th>Last activity</th>
               <th>Status</th>
-              <th aria-label="Actions" />
+              <th scope="col" className="text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -134,19 +134,25 @@ export function VendorsView({ onViewLedger }: { onViewLedger?: (vendorId: string
                 <td>
                   <div className="table__actions">
                     {onViewLedger ? (
-                      <button type="button" className="btn btn--quiet btn--sm" onClick={() => onViewLedger(vendor.id)}>
-                        View ledger
+                      <button type="button" className="icon-action" aria-label={`View ledger for ${vendor.name}`} title="View ledger" onClick={() => onViewLedger(vendor.id)}>
+                        <Eye />
                       </button>
                     ) : (
-                      <Link href={`/admin/vendors/${vendor.id}`} className="btn btn--quiet btn--sm">
-                        View ledger
+                      <Link href={`/admin/vendors/${vendor.id}`} className="icon-action" aria-label={`View ledger for ${vendor.name}`} title="View ledger">
+                        <Eye />
                       </Link>
                     )}
-                    <button type="button" className="icon-action" aria-label={`Edit ${vendor.name}`} onClick={() => setEditing(vendor)}>
+                    <button type="button" className="icon-action" aria-label={`Edit ${vendor.name}`} title="Edit vendor" onClick={() => setEditing(vendor)}>
                       <Pencil />
                     </button>
-                    <button type="button" className="btn btn--quiet btn--sm" onClick={() => void toggleActive(vendor)}>
-                      {vendor.active ? 'Archive' : 'Activate'}
+                    <button
+                      type="button"
+                      className="icon-action"
+                      aria-label={`${vendor.active ? 'Archive' : 'Activate'} ${vendor.name}`}
+                      title={vendor.active ? 'Archive vendor' : 'Activate vendor'}
+                      onClick={() => void toggleActive(vendor)}
+                    >
+                      {vendor.active ? <Archive /> : <CheckCircle />}
                     </button>
                   </div>
                 </td>

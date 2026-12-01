@@ -93,6 +93,13 @@ export const Trash = (p: IconProps) => (
   </Svg>
 );
 
+export const Archive = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3 4h18v5H3z" />
+    <path d="M5 9v10h14V9M10 13h4" />
+  </Svg>
+);
+
 export const Close = (p: IconProps) => (
   <Svg {...p}>
     <path d="M6 6l12 12M18 6 6 18" />

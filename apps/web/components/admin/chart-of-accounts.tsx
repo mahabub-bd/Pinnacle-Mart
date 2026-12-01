@@ -184,7 +184,7 @@ export function ChartOfAccounts() {
               <th>Expense payment</th>
               <th className="text-right">Balance</th>
               <th className="pl-6">Status</th>
-              <th aria-label="Actions" />
+              <th scope="col" className="text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
