@@ -9,6 +9,7 @@ import { PageHeader } from './page-header';
 import { AdminListToolbar } from './list-toolbar';
 import { AdminPagination, type PageData } from './pagination';
 import { Toast, useToast } from './toast';
+import { AccountJournalViewModal, ManualJournalModal } from './account-journal-modals';
 
 type AccountType = 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
 
@@ -57,6 +58,8 @@ export function ChartOfAccounts() {
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<ChartAccount | 'new' | null>(null);
   const [journalAction, setJournalAction] = useState<'transfer' | 'opening' | null>(null);
+  const [journalAccount, setJournalAccount] = useState<ChartAccount | null>(null);
+  const [manualJournal, setManualJournal] = useState(false);
   const { toast, show: showToast, clear } = useToast();
 
   const load = useCallback(async () => {
@@ -110,6 +113,15 @@ export function ChartOfAccounts() {
     }
   }
 
+  async function openManualJournal() {
+    try {
+      setActionAccounts(await adminFetch<ChartAccount[]>('accounts'));
+      setManualJournal(true);
+    } catch (caught) {
+      showToast(caught instanceof Error ? caught.message : 'Could not load account options.', 'error');
+    }
+  }
+
   const statCards = accounts ? [
     { label: 'Total accounts', value: String(accounts.summary.total), sub: `${accounts.summary.active} active` },
     ...ACCOUNT_TYPES.map(({ value, label }) => ({
@@ -135,6 +147,9 @@ export function ChartOfAccounts() {
       />
 
       <div className="mb-4 flex flex-wrap justify-end gap-2">
+        <button type="button" className="btn btn--primary btn--sm" disabled={!accounts} onClick={() => void openManualJournal()}>
+          Post journal entry
+        </button>
         <button type="button" className="btn btn--ghost btn--sm" disabled={!accounts} onClick={() => void openJournalAction('opening')}>
           Add opening balance
         </button>
@@ -195,25 +210,34 @@ export function ChartOfAccounts() {
                     </span>
                   </td>
                   <td>
-                    {!account.isSystem ? (
-                      <div className="table__actions">
-                        <button
-                          type="button"
-                          className="icon-action"
-                          aria-label={`Edit ${account.name}`}
-                          onClick={() => setEditing(account)}
-                        >
-                          <Pencil />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn--quiet btn--sm"
-                          onClick={() => void toggleActive(account)}
-                        >
-                          {account.active ? 'Deactivate' : 'Activate'}
-                        </button>
-                      </div>
-                    ) : null}
+                    <div className="table__actions">
+                      <button
+                        type="button"
+                        className="btn btn--quiet btn--sm"
+                        onClick={() => setJournalAccount(account)}
+                      >
+                        Journal
+                      </button>
+                      {!account.isSystem ? (
+                        <>
+                          <button
+                            type="button"
+                            className="icon-action"
+                            aria-label={`Edit ${account.name}`}
+                            onClick={() => setEditing(account)}
+                          >
+                            <Pencil />
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn--quiet btn--sm"
+                            onClick={() => void toggleActive(account)}
+                          >
+                            {account.active ? 'Deactivate' : 'Activate'}
+                          </button>
+                        </>
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               ))
@@ -256,6 +280,27 @@ export function ChartOfAccounts() {
             setActionAccounts(null);
             void load();
             showToast(journalAction === 'transfer' ? 'Transfer recorded.' : 'Opening balance recorded.');
+          }}
+        />
+      ) : null}
+      {journalAccount ? (
+        <AccountJournalViewModal
+          account={journalAccount}
+          onClose={() => setJournalAccount(null)}
+        />
+      ) : null}
+      {manualJournal && actionAccounts ? (
+        <ManualJournalModal
+          accounts={actionAccounts}
+          onCancel={() => {
+            setManualJournal(false);
+            setActionAccounts(null);
+          }}
+          onDone={() => {
+            setManualJournal(false);
+            setActionAccounts(null);
+            void load();
+            showToast('Journal entry posted.');
           }}
         />
       ) : null}

@@ -4,7 +4,7 @@ import { Role } from '@prisma/client';
 import { Roles } from '../../common/roles.decorator';
 import type { AdminListQuery } from '../../common/pagination';
 import { ChartOfAccountsService } from './chart-of-accounts.service';
-import { CreateChartAccountDto, CreateFundsTransferDto, CreateOpeningBalanceDto, UpdateChartAccountDto } from './chart-of-accounts.dto';
+import { CreateChartAccountDto, CreateFundsTransferDto, CreateManualJournalDto, CreateOpeningBalanceDto, UpdateChartAccountDto } from './chart-of-accounts.dto';
 
 @ApiTags('accounting')
 @ApiBearerAuth()
@@ -43,6 +43,12 @@ export class ChartOfAccountsController {
     return this.accounts.discountAccounts();
   }
 
+  @Post('journal')
+  @ApiOperation({ summary: 'Post a balanced manual journal entry' })
+  createJournal(@Body() dto: CreateManualJournalDto) {
+    return this.accounts.createManualJournal(dto);
+  }
+
   @Post('transfer')
   @ApiOperation({ summary: 'Transfer funds between cash and bank accounts' })
   transfer(@Body() dto: CreateFundsTransferDto) {
@@ -53,6 +59,12 @@ export class ChartOfAccountsController {
   @ApiOperation({ summary: 'Post an opening cash/bank balance against equity' })
   openingBalance(@Body() dto: CreateOpeningBalanceDto) {
     return this.accounts.createOpeningBalance(dto);
+  }
+
+  @Get(':id/journal')
+  @ApiOperation({ summary: 'List debit and credit journal lines for a chart account' })
+  accountJournal(@Param('id') id: string, @Query('page') page?: string) {
+    return this.accounts.accountJournal(id, page);
   }
 
   @Post()

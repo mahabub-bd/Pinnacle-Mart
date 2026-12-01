@@ -1,7 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { AccountType } from '@prisma/client';
 import { PartialType } from '@nestjs/mapped-types';
-import { IsBoolean, IsDateString, IsEnum, IsInt, IsOptional, IsString, MaxLength, Min, MinLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { ArrayMinSize, IsArray, IsBoolean, IsDateString, IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 
 export class CreateChartAccountDto {
   @ApiProperty({ example: '1200', maxLength: 20 })
@@ -81,4 +82,42 @@ export class CreateOpeningBalanceDto {
   @IsString()
   @MaxLength(200)
   description?: string;
+}
+
+export class CreateJournalLineDto {
+  @ApiProperty({ example: 'account_1000' })
+  @IsString()
+  @MinLength(1)
+  accountId!: string;
+
+  @ApiProperty({ example: 250000, description: 'Debit amount in BDT poisha' })
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  debitMinor!: number;
+
+  @ApiProperty({ example: 0, description: 'Credit amount in BDT poisha' })
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  creditMinor!: number;
+}
+
+export class CreateManualJournalDto {
+  @ApiProperty({ example: '2026-11-30T00:00:00.000Z' })
+  @IsDateString()
+  entryDate!: string;
+
+  @ApiProperty({ example: 'Record equipment purchase', maxLength: 200 })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  description!: string;
+
+  @ApiProperty({ type: [CreateJournalLineDto], minItems: 2 })
+  @IsArray()
+  @ArrayMinSize(2)
+  @ValidateNested({ each: true })
+  @Type(() => CreateJournalLineDto)
+  lines!: CreateJournalLineDto[];
 }

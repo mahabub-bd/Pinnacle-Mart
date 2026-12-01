@@ -227,6 +227,7 @@ enum JournalSourceType {
   EXPENSE
   TRANSFER
   OPENING_BALANCE
+  MANUAL
 }
 
 model ChartAccount {

@@ -6,8 +6,9 @@ import {
   ADMIN_PAGE_SIZE,
   type AdminListQuery,
   type PaginatedResult,
+  paginateArray,
 } from '../../common/pagination';
-import { CreateChartAccountDto, CreateFundsTransferDto, CreateOpeningBalanceDto, UpdateChartAccountDto } from './chart-of-accounts.dto';
+import { CreateChartAccountDto, CreateFundsTransferDto, CreateManualJournalDto, CreateOpeningBalanceDto, UpdateChartAccountDto } from './chart-of-accounts.dto';
 
 type ChartAccountWithBalance = Prisma.ChartAccountGetPayload<object> & { balanceMinor: number };
 type AccountSummary = {
@@ -94,6 +95,103 @@ export class ChartOfAccountsService {
 
   discountAccounts() {
     return this.accountsOfType(AccountType.REVENUE);
+  }
+
+  async accountJournal(accountId: string, page?: string) {
+    const account = await this.prisma.chartAccount.findUnique({ where: { id: accountId } });
+    if (!account) throw new NotFoundException('That account no longer exists.');
+
+    const lines = await this.prisma.journalLine.findMany({
+      where: { accountId },
+      include: {
+        journalEntry: {
+          select: { entryDate: true, description: true, sourceType: true, sourceId: true },
+        },
+      },
+      orderBy: [
+        { journalEntry: { entryDate: 'asc' } },
+        { journalEntry: { createdAt: 'asc' } },
+        { id: 'asc' },
+      ],
+    });
+
+    const debitNormal = account.type === AccountType.ASSET || account.type === AccountType.EXPENSE;
+    let balanceMinor = 0;
+    const entries = lines.map((line) => {
+      balanceMinor += debitNormal
+        ? line.debitMinor - line.creditMinor
+        : line.creditMinor - line.debitMinor;
+      return {
+        id: line.id,
+        date: line.journalEntry.entryDate.toISOString(),
+        description: line.journalEntry.description,
+        sourceType: line.journalEntry.sourceType,
+        sourceId: line.journalEntry.sourceId,
+        debitMinor: line.debitMinor,
+        creditMinor: line.creditMinor,
+        balanceMinor,
+      };
+    });
+    const paginated = paginateArray(entries, page);
+
+    return {
+      account: { id: account.id, code: account.code, name: account.name, type: account.type },
+      entries: Array.isArray(paginated) ? paginated : paginated.items,
+      totalDebitMinor: lines.reduce((sum, line) => sum + line.debitMinor, 0),
+      totalCreditMinor: lines.reduce((sum, line) => sum + line.creditMinor, 0),
+      closingBalanceMinor: balanceMinor,
+      pagination: Array.isArray(paginated)
+        ? undefined
+        : {
+            total: paginated.total,
+            page: paginated.page,
+            limit: paginated.limit,
+            pageCount: paginated.pageCount,
+          },
+    };
+  }
+
+  async createManualJournal(dto: CreateManualJournalDto) {
+    const debitTotal = dto.lines.reduce((sum, line) => sum + line.debitMinor, 0);
+    const creditTotal = dto.lines.reduce((sum, line) => sum + line.creditMinor, 0);
+    if (dto.lines.some((line) =>
+      (line.debitMinor === 0 && line.creditMinor === 0) ||
+      (line.debitMinor > 0 && line.creditMinor > 0),
+    )) {
+      throw new BadRequestException('Each journal line must have either a debit or a credit amount.');
+    }
+    if (debitTotal !== creditTotal) {
+      throw new BadRequestException('Journal debits and credits must balance.');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const accounts = await tx.chartAccount.findMany({
+        where: { id: { in: dto.lines.map((line) => line.accountId) } },
+        select: { id: true, active: true },
+      });
+      if (accounts.length !== new Set(dto.lines.map((line) => line.accountId)).size) {
+        throw new BadRequestException('Choose valid chart accounts for every journal line.');
+      }
+      if (accounts.some((account) => !account.active)) {
+        throw new BadRequestException('Journal entries can only be posted to active accounts.');
+      }
+
+      return tx.journalEntry.create({
+        data: {
+          sourceType: JournalSourceType.MANUAL,
+          sourceId: randomUUID(),
+          entryDate: new Date(dto.entryDate),
+          description: dto.description.trim(),
+          lines: {
+            create: dto.lines.map(({ accountId, debitMinor, creditMinor }) => ({
+              accountId,
+              debitMinor,
+              creditMinor,
+            })),
+          },
+        },
+      });
+    });
   }
 
   async createFundsTransfer(dto: CreateFundsTransferDto) {

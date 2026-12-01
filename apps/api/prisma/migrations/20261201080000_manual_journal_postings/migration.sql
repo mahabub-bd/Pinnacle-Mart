@@ -1,0 +1,1 @@
+ALTER TYPE "JournalSourceType" ADD VALUE 'MANUAL';
