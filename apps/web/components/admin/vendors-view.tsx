@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { adminFetch } from '@/lib/admin-client';
 import { formatDate, formatTaka } from '@/lib/format';
 import { Alert, Loader, Pencil } from '../icons';
@@ -26,7 +27,7 @@ type Vendor = {
 type VendorPage = PageData<Vendor>;
 type VendorTarget = Vendor | 'new';
 
-export function VendorsView({ onViewLedger }: { onViewLedger: (vendorId: string) => void }) {
+export function VendorsView({ onViewLedger }: { onViewLedger?: (vendorId: string) => void }) {
   const [vendors, setVendors] = useState<VendorPage | null>(null);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -132,9 +133,15 @@ export function VendorsView({ onViewLedger }: { onViewLedger: (vendorId: string)
                 <td><span className={vendor.active ? 'text-green-700' : 'text-fg-3'}>{vendor.active ? 'Active' : 'Inactive'}</span></td>
                 <td>
                   <div className="table__actions">
-                    <button type="button" className="btn btn--quiet btn--sm" onClick={() => onViewLedger(vendor.id)}>
-                      View ledger
-                    </button>
+                    {onViewLedger ? (
+                      <button type="button" className="btn btn--quiet btn--sm" onClick={() => onViewLedger(vendor.id)}>
+                        View ledger
+                      </button>
+                    ) : (
+                      <Link href={`/admin/vendors/${vendor.id}`} className="btn btn--quiet btn--sm">
+                        View ledger
+                      </Link>
+                    )}
                     <button type="button" className="icon-action" aria-label={`Edit ${vendor.name}`} onClick={() => setEditing(vendor)}>
                       <Pencil />
                     </button>
