@@ -20,7 +20,7 @@ type Props = {
   ariaLabel: string;
   className?: string;
   variant?: 'rail' | 'menu';
-  menuColumns?: 4 | 6 | 8;
+  menuColumns?: 4 | 6 | 7 | 8;
 };
 
 export function AdminTabs({

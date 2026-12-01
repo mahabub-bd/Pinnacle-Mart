@@ -181,6 +181,9 @@
   .admin-tab-menu--cols-6 {
     @apply grid-cols-2 min-[560px]:grid-cols-3 min-[1300px]:grid-cols-6;
   }
+  .admin-tab-menu--cols-7 {
+    @apply grid-cols-2 min-[560px]:grid-cols-3 min-[1180px]:grid-cols-7;
+  }
   .admin-tab-menu__item {
     @apply relative flex min-w-0 items-center gap-[0.7rem] bg-surface! px-[0.9rem] py-[0.7rem] text-left transition-colors duration-150 hover:bg-surface-2!;
   }

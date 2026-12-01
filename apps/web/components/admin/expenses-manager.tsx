@@ -173,7 +173,7 @@ export function ExpensesManager() {
 
       <AdminTabs
         variant="menu"
-        menuColumns={8}
+        menuColumns={7}
         items={[{ value: 'ALL', label: 'All', icon: <Wallet size={16} /> }, ...CATEGORY_KEYS.map((key) => ({
           value: key,
           label: CATEGORY_LABELS[key],
