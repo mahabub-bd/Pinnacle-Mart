@@ -8,8 +8,8 @@ import { AdminListToolbar } from './list-toolbar';
 import { AdminModal } from './modal';
 import { PageHeader } from './page-header';
 import { AdminPagination, type PageData } from './pagination';
-import { Toast, useToast } from './toast';
 import { AdminTabs } from './tabs';
+import { Toast, useToast } from './toast';
 
 type Expense = {
   id: string;
@@ -173,7 +173,7 @@ export function ExpensesManager() {
 
       <AdminTabs
         variant="menu"
-        menuColumns={6}
+        menuColumns={8}
         items={[{ value: 'ALL', label: 'All', icon: <Wallet size={16} /> }, ...CATEGORY_KEYS.map((key) => ({
           value: key,
           label: CATEGORY_LABELS[key],

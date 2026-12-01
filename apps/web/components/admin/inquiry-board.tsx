@@ -1,12 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
 import { adminFetch } from '@/lib/admin-client';
 import { formatDate, formatRelative, statusLabel } from '@/lib/format';
 import type { Inquiry, InquiryList, InquiryStatus, Role } from '@pinnacle/types';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, ArrowRight, CheckCircle, ChevronLeft, ChevronRight, Close, Inbox, Layers, Loader, Mail, Phone, Spark, Trash } from '../icons';
-import { AdminModal } from './modal';
 import { AdminListToolbar } from './list-toolbar';
+import { AdminModal } from './modal';
 import { PageHeader } from './page-header';
 import { AdminTabs, type AdminTabTone } from './tabs';
 import { Toast, useToast } from './toast';
@@ -327,7 +327,7 @@ export function InquiryBoard({ role }: { role: Role }) {
               <div className="grid gap-3">
                 <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 text-sm">
                   <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-fg-3">Email</span>
-                  <span className="min-w-0 text-fg [overflow-wrap:anywhere]">
+                  <span className="min-w-0 text-fg wrap-anywhere">
                     <a href={`mailto:${selected.email}`} className="inline-flex items-center gap-[0.35rem]">
                       <Mail size={14} />
                       {selected.email}
@@ -337,7 +337,7 @@ export function InquiryBoard({ role }: { role: Role }) {
                 {selected.phone ? (
                   <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 text-sm">
                     <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-fg-3">Phone</span>
-                    <span className="min-w-0 text-fg [overflow-wrap:anywhere]">
+                    <span className="min-w-0 text-fg wrap-anywhere">
                       <a href={`tel:${selected.phone.replace(/[^+\d]/g, '')}`} className="inline-flex items-center gap-[0.35rem]">
                         <Phone size={14} />
                         {selected.phone}
@@ -347,19 +347,19 @@ export function InquiryBoard({ role }: { role: Role }) {
                 ) : null}
                 <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 text-sm">
                   <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-fg-3">Service</span>
-                  <span className="min-w-0 text-fg [overflow-wrap:anywhere]">{selected.service ?? 'General enquiry'}</span>
+                  <span className="min-w-0 text-fg wrap-anywhere">{selected.service ?? 'General enquiry'}</span>
                 </div>
                 <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 text-sm">
                   <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-fg-3">Budget</span>
-                  <span className="min-w-0 text-fg [overflow-wrap:anywhere]">{selected.budget ?? 'Not specified'}</span>
+                  <span className="min-w-0 text-fg wrap-anywhere">{selected.budget ?? 'Not specified'}</span>
                 </div>
                 <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 text-sm">
                   <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-fg-3">Source</span>
-                  <span className="min-w-0 text-fg [overflow-wrap:anywhere]">{selected.source}</span>
+                  <span className="min-w-0 text-fg wrap-anywhere">{selected.source}</span>
                 </div>
                 <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 text-sm">
                   <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-fg-3">Received</span>
-                  <span className="min-w-0 text-fg [overflow-wrap:anywhere]">
+                  <span className="min-w-0 text-fg wrap-anywhere">
                     {formatDate(selected.createdAt)} · {formatRelative(selected.createdAt)}
                   </span>
                 </div>

@@ -1,5 +1,5 @@
-﻿import { requireSession } from '@/lib/auth';
-import { InquiryBoard } from '@/components/admin/inquiry-board';
+﻿import { InquiryBoard } from '@/components/admin/inquiry-board';
+import { requireSession } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
