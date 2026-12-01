@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { adminFetch } from '@/lib/admin-client';
 import { formatBdt, parseTaka } from '@/lib/format';
@@ -9,7 +10,7 @@ import { PageHeader } from './page-header';
 import { AdminListToolbar } from './list-toolbar';
 import { AdminPagination, type PageData } from './pagination';
 import { Toast, useToast } from './toast';
-import { AccountJournalViewModal, ManualJournalModal } from './account-journal-modals';
+import { ManualJournalModal } from './account-journal-modals';
 
 type AccountType = 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
 
@@ -58,7 +59,6 @@ export function ChartOfAccounts() {
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<ChartAccount | 'new' | null>(null);
   const [journalAction, setJournalAction] = useState<'transfer' | 'opening' | null>(null);
-  const [journalAccount, setJournalAccount] = useState<ChartAccount | null>(null);
   const [manualJournal, setManualJournal] = useState(false);
   const { toast, show: showToast, clear } = useToast();
 
@@ -197,7 +197,9 @@ export function ChartOfAccounts() {
                 <tr key={account.id}>
                   <td className="whitespace-nowrap font-mono text-xs tabular-nums text-fg-3">{account.code}</td>
                   <td>
-                    <span className="font-medium text-fg">{account.name}</span>
+                    <Link href={`/admin/accounts/${account.id}`} className="font-medium text-link">
+                      {account.name}
+                    </Link>
                   </td>
                   <td><span className="badge">{account.type.toLowerCase()}</span></td>
                   <td>{account.isPaymentAccount ? 'Yes' : '—'}</td>
@@ -211,13 +213,6 @@ export function ChartOfAccounts() {
                   </td>
                   <td>
                     <div className="table__actions">
-                      <button
-                        type="button"
-                        className="btn btn--quiet btn--sm"
-                        onClick={() => setJournalAccount(account)}
-                      >
-                        Journal
-                      </button>
                       {!account.isSystem ? (
                         <>
                           <button
@@ -281,12 +276,6 @@ export function ChartOfAccounts() {
             void load();
             showToast(journalAction === 'transfer' ? 'Transfer recorded.' : 'Opening balance recorded.');
           }}
-        />
-      ) : null}
-      {journalAccount ? (
-        <AccountJournalViewModal
-          account={journalAccount}
-          onClose={() => setJournalAccount(null)}
         />
       ) : null}
       {manualJournal && actionAccounts ? (
